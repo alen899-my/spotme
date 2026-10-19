@@ -371,18 +371,19 @@ const GenericEquipmentBuilder = React.memo(({
   const { width: screenWidth } = useWindowDimensions();
   const svgWidth = Math.min(360, Math.max(280, screenWidth - 48));
 
-  const [weightKg, setWeightKg] = useState(initialConfig.selectedWeightKg || 20);
+  const [weightKg, rawSetWeight] = useState(initialConfig.selectedWeightKg ?? 20);
+  const weightRef = useRef(weightKg);
+  // Resolve event updates immediately, outside React's state updater replay.
+  const setWeightKg = useCallback((update: React.SetStateAction<number>) => {
+    const next = typeof update === 'function' ? update(weightRef.current) : update;
+    weightRef.current = next;
+    rawSetWeight(next);
+  }, []);
 
-  const prevInitWeightRef = useRef(initialConfig.selectedWeightKg);
+
   useEffect(() => {
-    if (
-      initialConfig.selectedWeightKg !== undefined &&
-      initialConfig.selectedWeightKg !== prevInitWeightRef.current
-    ) {
-      prevInitWeightRef.current = initialConfig.selectedWeightKg;
-      setWeightKg(initialConfig.selectedWeightKg);
-    }
-  }, [initialConfig.selectedWeightKg]);
+    setWeightKg(initialConfig.selectedWeightKg);
+  }, [initialConfig, setWeightKg]);
 
   const availablePlates = useMemo(() => getPlateOptions(isImperial), [isImperial]);
 
@@ -408,7 +409,7 @@ const GenericEquipmentBuilder = React.memo(({
 
   const change = useCallback((delta: number) => {
     setWeightKg(prev => {
-      const next = Math.max(0, Math.round((prev + delta) * 10) / 10);
+      const next = Math.max(0, Math.round((prev + delta) * 1e8) / 1e8);
       onWeightChange(next);
       return next;
     });
@@ -421,7 +422,7 @@ const GenericEquipmentBuilder = React.memo(({
 
   const handleAddPlate = useCallback((plateWeightKg: number) => {
     setWeightKg(prev => {
-      const next = Math.min(300, Math.round((prev + plateWeightKg) * 10) / 10);
+      const next = Math.min(300, Math.round((prev + plateWeightKg) * 1e8) / 1e8);
       onWeightChange(next);
       return next;
     });
@@ -429,7 +430,7 @@ const GenericEquipmentBuilder = React.memo(({
 
   const handleRemovePlate = useCallback((plateWeightKg: number) => {
     setWeightKg(prev => {
-      const next = Math.max(0, Math.round((prev - plateWeightKg) * 10) / 10);
+      const next = Math.max(0, Math.round((prev - plateWeightKg) * 1e8) / 1e8);
       onWeightChange(next);
       return next;
     });
@@ -503,7 +504,7 @@ const GenericEquipmentBuilder = React.memo(({
           <View style={[styles.miniStepper, { backgroundColor: isDark ? '#171a1d' : '#F1F5F9', borderColor: isDark ? '#22262a' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => change(isImperial ? -0.5 * 0.453592 : -0.5)}
+              onPress={() => change(isImperial ? -0.5 * 0.45359237 : -0.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Decrease weight"
@@ -513,7 +514,7 @@ const GenericEquipmentBuilder = React.memo(({
             <Text style={[styles.miniStepVal, { color: isDark ? '#f5f7f8' : '#0F172A' }]}>{displayVal}</Text>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => change(isImperial ? 0.5 * 0.453592 : 0.5)}
+              onPress={() => change(isImperial ? 0.5 * 0.45359237 : 0.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Increase weight"

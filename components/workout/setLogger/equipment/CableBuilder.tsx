@@ -286,18 +286,19 @@ const CableBuilder = React.memo(({
   const isImperial = unitSystem === 'imperial';
   const unit = weightUnit(unitSystem);
 
-  const [selectedKg, setSelectedKg] = useState<number>(initialConfig.selectedWeightKg || 20);
+  const [selectedKg, rawSetWeight] = useState<number>(initialConfig.selectedWeightKg ?? 20);
+  const weightRef = useRef(selectedKg);
+  // Resolve event updates immediately, outside React's state updater replay.
+  const setSelectedKg = useCallback((update: React.SetStateAction<number>) => {
+    const next = typeof update === 'function' ? update(weightRef.current) : update;
+    weightRef.current = next;
+    rawSetWeight(next);
+  }, []);
 
-  const prevInitWeightRef = useRef(initialConfig.selectedWeightKg);
+
   useEffect(() => {
-    if (
-      initialConfig.selectedWeightKg !== undefined &&
-      initialConfig.selectedWeightKg !== prevInitWeightRef.current
-    ) {
-      prevInitWeightRef.current = initialConfig.selectedWeightKg;
-      setSelectedKg(initialConfig.selectedWeightKg);
-    }
-  }, [initialConfig.selectedWeightKg]);
+    setSelectedKg(initialConfig.selectedWeightKg);
+  }, [initialConfig, setSelectedKg]);
 
   const svgWidth = useMemo(() => {
     const maxW = Platform.OS === 'web'
@@ -311,7 +312,7 @@ const CableBuilder = React.memo(({
     if (isImperial) {
       return CABLE_STACK_WEIGHTS_LBS.map(lbs => ({
         val: lbs,
-        kg: Math.round(lbs * LB_TO_KG * 10) / 10,
+        kg: Math.round(lbs * LB_TO_KG * 1e8) / 1e8,
       }));
     }
     return CABLE_STACK_WEIGHTS_KG.map(kg => ({
@@ -327,7 +328,7 @@ const CableBuilder = React.memo(({
 
   const handleStep = useCallback((deltaKg: number) => {
     setSelectedKg(prev => {
-      const next = Math.max(0, Math.min(180, Math.round((prev + deltaKg) * 10) / 10));
+      const next = Math.max(0, Math.min(180, Math.round((prev + deltaKg) * 1e8) / 1e8));
       onWeightChange(next);
       return next;
     });
@@ -335,7 +336,7 @@ const CableBuilder = React.memo(({
 
   const handleAddFractional = useCallback((addKg: number) => {
     setSelectedKg(prev => {
-      const next = Math.max(0, Math.min(180, Math.round((prev + addKg) * 10) / 10));
+      const next = Math.max(0, Math.min(180, Math.round((prev + addKg) * 1e8) / 1e8));
       onWeightChange(next);
       return next;
     });

@@ -15,7 +15,7 @@ import {
 import {
   getPlateOptions, getPlateSpec, plateConfigFromSideWeight,
 } from '../equipmentUtils';
-import { calculateEquipmentWeight } from '../weightUtils';
+import { calculateEquipmentWeight, changePlatePair } from '../weightUtils';
 import { PlateChip } from './PlateChip';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -344,6 +344,7 @@ const BarbellBuilder = React.memo(({
   useEffect(() => {
     if (initialConfig && initialConfig !== prevInitialConfigRef.current) {
       prevInitialConfigRef.current = initialConfig;
+      configRef.current = initialConfig;
       setConfig(initialConfig);
     }
   }, [initialConfig]);
@@ -362,54 +363,27 @@ const BarbellBuilder = React.memo(({
     [config, unitSystem],
   );
 
-  // Notify parent whenever weight changes
-  useEffect(() => {
-    if (config !== configRef.current) {
-      configRef.current = config;
-      onWeightChange(calcResult.totalWeightKg);
-    }
-  }, [calcResult.totalWeightKg, onWeightChange, config]);
-
-  const handleAdd = useCallback((plate: PlateOption) => {
-    setConfig(prev => {
-      const current = prev.plateQuantities[plate.weightKg] ?? 0;
-      return {
-        ...prev,
-        plateQuantities: { ...prev.plateQuantities, [plate.weightKg]: current + 1 },
-      };
-    });
-  }, []);
-
-  const handleRemove = useCallback((plate: PlateOption) => {
-    setConfig(prev => {
-      const current = prev.plateQuantities[plate.weightKg] ?? 0;
-      if (current <= 0) return prev;
-      const next = { ...prev.plateQuantities };
-      if (current === 1) delete next[plate.weightKg];
-      else next[plate.weightKg] = current - 1;
-      return { ...prev, plateQuantities: next };
-    });
-  }, []);
-
+  const commit = useCallback((next: BarbellConfig) => {
+    configRef.current = next;
+    setConfig(next);
+    onWeightChange(calculateEquipmentWeight(next, unitSystem).totalWeightKg);
+  }, [onWeightChange, unitSystem]);
+  const changePlate = useCallback((plate: PlateOption, delta: 1 | -1) => {
+    const current = configRef.current;
+    const result = changePlatePair(calculateEquipmentWeight(current, unitSystem).totalWeightKg, current.barWeightKg, current.plateQuantities, plate.weightKg, delta);
+    commit({ ...current, totalWeightKg: result.weightKg, plateQuantities: result.quantities });
+  }, [commit, unitSystem]);
+  const handleAdd = useCallback((plate: PlateOption) => changePlate(plate, 1), [changePlate]);
+  const handleRemove = useCallback((plate: PlateOption) => changePlate(plate, -1), [changePlate]);
   const handleClearAll = useCallback(() => {
-    setConfig(prev => ({
-      ...prev,
-      plateQuantities: {},
-    }));
-  }, []);
-
+    const current = configRef.current;
+    commit({ ...current, totalWeightKg: current.barWeightKg, plateQuantities: {} });
+  }, [commit]);
   const handleStepTotal = useCallback((deltaKg: number) => {
-    setConfig(prev => {
-      const currentTotal = calcResult.totalWeightKg;
-      const nextTotal = Math.max(prev.barWeightKg, Math.round((currentTotal + deltaKg) * 10) / 10);
-      const sideWeight = (nextTotal - prev.barWeightKg) / 2;
-      const newQuantities = sideWeight > 0 ? plateConfigFromSideWeight(sideWeight, availablePlates) : {};
-      return {
-        ...prev,
-        plateQuantities: newQuantities,
-      };
-    });
-  }, [calcResult.totalWeightKg, availablePlates]);
+    const current = configRef.current;
+    const total = Math.max(current.barWeightKg, Math.round((calculateEquipmentWeight(current, unitSystem).totalWeightKg + deltaKg) * 1e8) / 1e8);
+    commit({ ...current, totalWeightKg: total, plateQuantities: plateConfigFromSideWeight((total - current.barWeightKg) / 2, availablePlates) });
+  }, [commit, unitSystem, availablePlates]);
 
   const barLabel = equipmentType === 'ez_barbell' ? 'EZ Bar' :
     equipmentType === 'trap_bar' ? 'Trap Bar' :
@@ -418,15 +392,6 @@ const BarbellBuilder = React.memo(({
 
   return (
     <View style={styles.container}>
-      {/* Approximate warning */}
-      {isApproximate && (
-        <View style={[styles.approxBanner, { backgroundColor: isDark ? '#171a1d' : '#FEF3C7', borderColor: isDark ? '#292e33' : '#FDE68A' }]}>
-          <Text style={[styles.approxText, { color: isDark ? '#929ba5' : '#92400E' }]}>
-            Approximate visual — original logged weight preserved
-          </Text>
-        </View>
-      )}
-
       {/* Hero Visual Card */}
       <View style={[styles.heroCard, { backgroundColor: isDark ? '#111416' : '#F8FAFC', borderColor: isDark ? '#22262a' : '#E2E8F0' }]}>
         <View style={styles.barBadge}>
@@ -461,7 +426,7 @@ const BarbellBuilder = React.memo(({
             <View style={[styles.miniStepper, { backgroundColor: isDark ? '#171a1d' : '#F1F5F9', borderColor: isDark ? '#22262a' : '#E2E8F0' }]}>
               <TouchableOpacity
                 style={styles.miniStepBtn}
-                onPress={() => handleStepTotal(isImperial ? -0.5 * 0.453592 : -0.5)}
+                onPress={() => handleStepTotal(isImperial ? -0.5 * 0.45359237 : -0.5)}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityRole="button"
                 accessibilityLabel="Decrease total weight by 0.5"
@@ -471,7 +436,7 @@ const BarbellBuilder = React.memo(({
               <Text style={[styles.miniStepVal, { color: isDark ? '#f5f7f8' : '#0F172A' }]}>±0.5</Text>
               <TouchableOpacity
                 style={styles.miniStepBtn}
-                onPress={() => handleStepTotal(isImperial ? 0.5 * 0.453592 : 0.5)}
+                onPress={() => handleStepTotal(isImperial ? 0.5 * 0.45359237 : 0.5)}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 accessibilityRole="button"
                 accessibilityLabel="Increase total weight by 0.5"

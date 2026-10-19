@@ -63,12 +63,14 @@ export type PlateQuantityMap = Record<number, number>;
 // ─── Equipment Configuration ──────────────────────────────────────────────────
 
 export interface BarbellConfig {
+  totalWeightKg?: number;
   type: 'barbell' | 'ez_barbell' | 'olympic_barbell' | 'trap_bar' | 'smith_machine';
   barWeightKg: number;
   plateQuantities: PlateQuantityMap;
 }
 
 export interface PlateLoadedMachineConfig {
+  totalWeightKg?: number;
   type: 'plate_loaded_machine';
   startingResistanceKg: number;
   plateQuantities: PlateQuantityMap;

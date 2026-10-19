@@ -15,7 +15,7 @@ import {
 import {
   getPlateOptions, getPlateSpec, plateConfigFromSideWeight,
 } from '../equipmentUtils';
-import { calculateEquipmentWeight, calcPlatesTotal } from '../weightUtils';
+import { calculateEquipmentWeight, calcPlatesTotal, changePlatePair } from '../weightUtils';
 import { PlateChip } from './PlateChip';
 import { formatWeightValue, weightUnit } from '../../../../utils/units';
 
@@ -231,14 +231,15 @@ const PlateLoadedMachineBuilder = React.memo(({
     initialConfig.plateQuantities || {},
   );
 
-  const prevConfigRef = useRef(initialConfig);
+  const base = initialConfig.startingResistanceKg || 0;
+  const [totalWeightKg, setTotalWeightKg] = useState(initialConfig.totalWeightKg ?? base + calcPlatesTotal(initialConfig.plateQuantities));
+  const current = useRef({ weight: totalWeightKg, plates: plateQuantities });
   useEffect(() => {
-    if (initialConfig && initialConfig !== prevConfigRef.current) {
-      prevConfigRef.current = initialConfig;
-      setPlateQuantities(initialConfig.plateQuantities || {});
-    }
-  }, [initialConfig]);
-
+    const weight = initialConfig.totalWeightKg ?? base + calcPlatesTotal(initialConfig.plateQuantities);
+    current.current = { weight, plates: initialConfig.plateQuantities };
+    setTotalWeightKg(weight);
+    setPlateQuantities(initialConfig.plateQuantities);
+  }, [initialConfig, base]);
   const availablePlates = useMemo(() => getPlateOptions(isImperial), [isImperial]);
 
   const svgWidth = useMemo(() => {
@@ -248,45 +249,24 @@ const PlateLoadedMachineBuilder = React.memo(({
     return Math.max(280, maxW);
   }, [windowWidth]);
 
-  // Current weight calculation
-  const totalWeightKg = useMemo(() => {
-    return calcPlatesTotal(plateQuantities);
-  }, [plateQuantities]);
-
-  const perSideKg = useMemo(() => {
-    return Math.round((totalWeightKg / 2) * 100) / 100;
-  }, [totalWeightKg]);
-
-  const handlePlateChange = useCallback((plateWeightKg: number, delta: number) => {
-    setPlateQuantities(prev => {
-      const current = prev[plateWeightKg] ?? 0;
-      const nextCount = Math.max(0, current + delta);
-      const nextMap = { ...prev };
-      if (nextCount === 0) {
-        delete nextMap[plateWeightKg];
-      } else {
-        nextMap[plateWeightKg] = nextCount;
-      }
-      const newTotal = calcPlatesTotal(nextMap);
-      onWeightChange(newTotal);
-      return nextMap;
-    });
+  const perSideKg = Math.max(0, (totalWeightKg - base) / 2);
+  const commit = useCallback((weight: number, plates: PlateQuantityMap) => {
+    current.current = { weight, plates };
+    setTotalWeightKg(weight);
+    setPlateQuantities(plates);
+    onWeightChange(weight);
   }, [onWeightChange]);
-
+  const handlePlateChange = useCallback((kg: number, delta: number) => {
+    const result = changePlatePair(current.current.weight, base, current.current.plates, kg, delta > 0 ? 1 : -1);
+    commit(result.weightKg, result.quantities);
+  }, [base, commit]);
+  const handleSelectPreset = useCallback((weight: number) => {
+    const total = Math.max(base, weight);
+    commit(total, plateConfigFromSideWeight((total - base) / 2, availablePlates));
+  }, [base, commit, availablePlates]);
   const handleStep = useCallback((deltaKg: number) => {
-    const nextTotal = Math.max(0, Math.round((totalWeightKg + deltaKg) * 10) / 10);
-    const sideW = nextTotal / 2;
-    const nextMap = plateConfigFromSideWeight(sideW, availablePlates);
-    setPlateQuantities(nextMap);
-    onWeightChange(nextTotal);
-  }, [totalWeightKg, availablePlates, onWeightChange]);
-
-  const handleSelectPreset = useCallback((presetTotalKg: number) => {
-    const sideW = presetTotalKg / 2;
-    const nextMap = plateConfigFromSideWeight(sideW, availablePlates);
-    setPlateQuantities(nextMap);
-    onWeightChange(presetTotalKg);
-  }, [availablePlates, onWeightChange]);
+    handleSelectPreset(Math.round((current.current.weight + deltaKg) * 1e8) / 1e8);
+  }, [handleSelectPreset]);
 
   const displayTotal = formatWeightValue(totalWeightKg, unitSystem);
   const displaySide = formatWeightValue(perSideKg, unitSystem);
@@ -326,7 +306,7 @@ const PlateLoadedMachineBuilder = React.memo(({
           <View style={[styles.miniStepper, { backgroundColor: isDark ? '#171a1d' : '#F1F5F9', borderColor: isDark ? '#22262a' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => handleStep(isImperial ? -2.5 * 0.453592 : -2.5)}
+              onPress={() => handleStep(isImperial ? -2.5 * 0.45359237 : -2.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Decrease weight"
@@ -336,7 +316,7 @@ const PlateLoadedMachineBuilder = React.memo(({
             <Text style={[styles.miniStepVal, { color: isDark ? '#f5f7f8' : '#0F172A' }]}>{displayTotal}</Text>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => handleStep(isImperial ? 2.5 * 0.453592 : 2.5)}
+              onPress={() => handleStep(isImperial ? 2.5 * 0.45359237 : 2.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Increase weight"
@@ -383,7 +363,7 @@ const PlateLoadedMachineBuilder = React.memo(({
           keyboardShouldPersistTaps="handled"
         >
           {(isImperial ? [45, 90, 135, 180, 225, 270, 315] : [20, 40, 60, 80, 100, 120, 140]).map(val => {
-            const kg = isImperial ? val * 0.453592 : val;
+            const kg = isImperial ? val * 0.45359237 : val;
             const isSelected = Math.abs(kg - totalWeightKg) < 0.2;
             return (
               <TouchableOpacity

@@ -373,21 +373,22 @@ const DumbbellBuilder = React.memo(({ initialConfig, onWeightChange }: DumbbellB
   const isImperial = unitSystem === 'imperial';
   const unit = weightUnit(unitSystem);
 
-  const [weightPerDbKg, setWeightPerDbKg] = useState<number>(
-    initialConfig.weightPerDumbbell || 10,
+  const [weightPerDbKg, rawSetWeight] = useState<number>(
+    initialConfig.weightPerDumbbell ?? 10,
   );
+  const weightRef = useRef(weightPerDbKg);
+  // Resolve event updates immediately, outside React's state updater replay.
+  const setWeightPerDbKg = useCallback((update: React.SetStateAction<number>) => {
+    const next = typeof update === 'function' ? update(weightRef.current) : update;
+    weightRef.current = next;
+    rawSetWeight(next);
+  }, []);
+
 
   // Synchronize when initialConfig updates from preset or set change without remounting
-  const prevConfigWeightRef = useRef(initialConfig.weightPerDumbbell);
   useEffect(() => {
-    if (
-      initialConfig.weightPerDumbbell !== undefined &&
-      initialConfig.weightPerDumbbell !== prevConfigWeightRef.current
-    ) {
-      prevConfigWeightRef.current = initialConfig.weightPerDumbbell;
-      setWeightPerDbKg(initialConfig.weightPerDumbbell);
-    }
-  }, [initialConfig.weightPerDumbbell]);
+    setWeightPerDbKg(initialConfig.weightPerDumbbell);
+  }, [initialConfig, setWeightPerDbKg]);
 
   const svgWidth = useMemo(() => {
     const maxW = Platform.OS === 'web'
@@ -397,14 +398,14 @@ const DumbbellBuilder = React.memo(({ initialConfig, onWeightChange }: DumbbellB
   }, [windowWidth]);
 
   const handleSelectWeight = useCallback((kg: number) => {
-    const rounded = Math.round(kg * 10) / 10;
+    const rounded = Math.round(kg * 1e8) / 1e8;
     setWeightPerDbKg(rounded);
     onWeightChange(rounded * 2); // Total = both dumbbells
   }, [onWeightChange]);
 
   const handleStep = useCallback((deltaKg: number) => {
     setWeightPerDbKg(prev => {
-      const next = Math.max(0.5, Math.round((prev + deltaKg) * 10) / 10);
+      const next = Math.max(0.5, Math.round((prev + deltaKg) * 1e8) / 1e8);
       onWeightChange(next * 2);
       return next;
     });
@@ -455,7 +456,7 @@ const DumbbellBuilder = React.memo(({ initialConfig, onWeightChange }: DumbbellB
           <View style={[styles.miniStepper, { backgroundColor: isDark ? '#171a1d' : '#F1F5F9', borderColor: isDark ? '#22262a' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => handleStep(isImperial ? -0.5 * 0.453592 : -0.5)}
+              onPress={() => handleStep(isImperial ? -0.5 * 0.45359237 : -0.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Decrease weight"
@@ -465,7 +466,7 @@ const DumbbellBuilder = React.memo(({ initialConfig, onWeightChange }: DumbbellB
             <Text style={[styles.miniStepVal, { color: isDark ? '#f5f7f8' : '#0F172A' }]}>{displayVal}</Text>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => handleStep(isImperial ? 0.5 * 0.453592 : 0.5)}
+              onPress={() => handleStep(isImperial ? 0.5 * 0.45359237 : 0.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Increase weight"

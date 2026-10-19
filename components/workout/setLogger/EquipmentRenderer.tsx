@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useCallback } from 'react';
 import { useUnits } from '../../../contexts/UnitContext';
 import {
   normalizeEquipment,
@@ -48,13 +48,18 @@ const EquipmentRenderer = React.memo(({
     [rawEquipment],
   );
 
-  // Build initial config: if editing and weight > 0, reconstruct from stored weight
-  const initialConfig: EquipmentConfiguration = useMemo(() => {
-    if (isEditing && storedWeightKg > 0) {
-      return resolveVisualConfigFromWeight(storedWeightKg, equipmentType, isImperial);
-    }
-    return getDefaultConfig(equipmentType);
-  }, [equipmentType, isEditing, storedWeightKg, isImperial]);
+  const emitted = useRef<number | null>(null);
+  const cached = useRef<{ type: EquipmentType; imperial: boolean; weight: number; config: EquipmentConfiguration } | null>(null);
+  if (!cached.current || cached.current.type !== equipmentType || cached.current.imperial !== isImperial || (cached.current.weight !== storedWeightKg && emitted.current !== storedWeightKg)) {
+    cached.current = { type: equipmentType, imperial: isImperial, weight: storedWeightKg, config: resolveVisualConfigFromWeight(storedWeightKg, equipmentType, isImperial) };
+  }
+  cached.current.weight = storedWeightKg;
+  if (emitted.current === storedWeightKg) emitted.current = null;
+  const initialConfig = cached.current.config;
+  const handleWeightChange = useCallback((kg: number) => {
+    emitted.current = kg;
+    onWeightChange(kg);
+  }, [onWeightChange]);
 
   // Check if edit-mode reconstruction is approximate (barbell only)
   const isApproximate = useMemo(() => {
@@ -88,7 +93,7 @@ const EquipmentRenderer = React.memo(({
           equipmentType={equipmentType}
           initialConfig={initialConfig as any}
           isApproximate={isApproximate}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -96,7 +101,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <PlateLoadedMachineBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -104,7 +109,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <DumbbellBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -112,7 +117,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <KettlebellBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -120,7 +125,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <CableBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -128,7 +133,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <MachineBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -136,7 +141,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <BandBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
 
@@ -149,7 +154,7 @@ const EquipmentRenderer = React.memo(({
       return (
         <GenericEquipmentBuilder
           initialConfig={initialConfig as any}
-          onWeightChange={onWeightChange}
+          onWeightChange={handleWeightChange}
         />
       );
   }

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions, Platform,
 } from 'react-native';
@@ -148,7 +148,17 @@ const KettlebellBuilder = React.memo(({ initialConfig, onWeightChange }: Kettleb
   const isImperial = unitSystem === 'imperial';
   const unit = weightUnit(unitSystem);
 
-  const [selectedKg, setSelectedKg] = useState<number>(initialConfig.selectedWeightKg || 16);
+  const [selectedKg, rawSetWeight] = useState<number>(initialConfig.selectedWeightKg ?? 16);
+  const weightRef = useRef(selectedKg);
+  // Resolve event updates immediately, outside React's state updater replay.
+  const setSelectedKg = useCallback((update: React.SetStateAction<number>) => {
+    const next = typeof update === 'function' ? update(weightRef.current) : update;
+    weightRef.current = next;
+    rawSetWeight(next);
+  }, []);
+
+
+  useEffect(() => { setSelectedKg(initialConfig.selectedWeightKg); }, [initialConfig, setSelectedKg]);
 
   const svgWidth = useMemo(() => {
     const maxW = Platform.OS === 'web'
@@ -164,7 +174,7 @@ const KettlebellBuilder = React.memo(({ initialConfig, onWeightChange }: Kettleb
 
   const handleStep = useCallback((deltaKg: number) => {
     setSelectedKg(prev => {
-      const next = Math.max(0.5, Math.min(100, Math.round((prev + deltaKg) * 10) / 10));
+      const next = Math.max(0.5, Math.min(100, Math.round((prev + deltaKg) * 1e8) / 1e8));
       onWeightChange(next);
       return next;
     });
@@ -204,7 +214,7 @@ const KettlebellBuilder = React.memo(({ initialConfig, onWeightChange }: Kettleb
           <View style={[styles.miniStepper, { backgroundColor: isDark ? '#171a1d' : '#F1F5F9', borderColor: isDark ? '#22262a' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => handleStep(isImperial ? -0.5 * 0.453592 : -0.5)}
+              onPress={() => handleStep(isImperial ? -0.5 * 0.45359237 : -0.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Decrease weight"
@@ -214,7 +224,7 @@ const KettlebellBuilder = React.memo(({ initialConfig, onWeightChange }: Kettleb
             <Text style={[styles.miniStepVal, { color: isDark ? '#f5f7f8' : '#0F172A' }]}>{displayVal}</Text>
             <TouchableOpacity
               style={styles.miniStepBtn}
-              onPress={() => handleStep(isImperial ? 0.5 * 0.453592 : 0.5)}
+              onPress={() => handleStep(isImperial ? 0.5 * 0.45359237 : 0.5)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Increase weight"

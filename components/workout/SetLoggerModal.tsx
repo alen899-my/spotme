@@ -1,5 +1,5 @@
 import React, {
-  useCallback, useEffect, useMemo, useRef, useState,
+  useCallback, useEffect, useMemo,
 } from 'react';
 import {
   Modal, View, Text, StyleSheet, ScrollView, Animated,
@@ -12,7 +12,9 @@ import { useUnits } from '../../contexts/UnitContext';
 import { FONTS } from '../../constants/theme';
 
 import { SetLoggerModalProps, EquipmentPreset } from './setLogger/types';
-import { normalizeEquipment, getBarWeightKg, getDefaultPresets } from './setLogger/equipmentUtils';
+import { normalizeEquipment, getBarWeightKg, getDefaultPresets, getDefaultConfig } from './setLogger/equipmentUtils';
+
+import { calculateEquipmentWeight } from './setLogger/weightUtils';
 
 import SetLoggerHeader from './setLogger/SetLoggerHeader';
 import SetLoggerTimer from './setLogger/SetLoggerTimer';
@@ -68,27 +70,18 @@ const SetLoggerModal = React.memo(({
   const isEditing = !!editingSet;
 
   // ── Internal weight state (kg) managed by equipment builders ────────────────
-  const [internalWeightKg, setInternalWeightKg] = useState<number>(
-    parseFloat(inputWeight) || 0,
-  );
-
-
-
-  // ── Weight change from equipment builder ──────────────────────────────────
+  const defaultWeight = calculateEquipmentWeight(getDefaultConfig(equipmentType), unitSystem).totalWeightKg;
+  // Initialize the original equipment default in both the display and the value submitted to the API.
+  useEffect(() => {
+    if (visible && !isEditing && inputWeight.trim() === '') {
+      onChangeWeight(String(defaultWeight));
+    }
+  }, [visible, isEditing, inputWeight, defaultWeight, onChangeWeight]);
+  const parsedWeight = Number(inputWeight.trim() === '' && !isEditing ? defaultWeight : inputWeight);
+  const internalWeightKg = Number.isFinite(parsedWeight) ? Math.max(0, parsedWeight) : 0;
   const handleEquipmentWeightChange = useCallback((kg: number) => {
-    setInternalWeightKg(kg);
     onChangeWeight(String(kg));
   }, [onChangeWeight]);
-
-  // Sync when modal re-opens with a different set
-  const prevVisibleRef = useRef(false);
-  useEffect(() => {
-    if (visible && !prevVisibleRef.current) {
-      const w = parseFloat(inputWeight) || 0;
-      setInternalWeightKg(w);
-    }
-    prevVisibleRef.current = visible;
-  }, [visible, inputWeight]);
 
   // ── Recent Presets ────────────────────────────────────────────────────────
   const presets = useMemo(() => {
@@ -199,9 +192,9 @@ const SetLoggerModal = React.memo(({
         />
 
         {/* Equipment Hero Visual + Controls */}
-        {!isCardio && (
+        {visible && !isCardio && (
           <EquipmentRenderer
-            key={`equip-${equipmentType}`}
+            key={`equip-${activeExercise?.id}-${activeSetNum}-${editingSet?.id ?? "new"}-${equipmentType}`}
             rawEquipment={activeExercise?.equipment}
             storedWeightKg={internalWeightKg}
             isEditing={isEditing || internalWeightKg > 0}

@@ -1,3 +1,4 @@
+import { formatWeightValue } from '../../../utils/units';
 // ─────────────────────────────────────────────────────────────────────────────
 // Equipment Utilities — normalization and configuration
 // ─────────────────────────────────────────────────────────────────────────────
@@ -233,14 +234,15 @@ export function plateConfigFromSideWeight(
 ): PlateQuantityMap {
   const sorted = [...plates].sort((a, b) => b.weightKg - a.weightKg);
   const quantities: PlateQuantityMap = {};
-  let remaining = Math.max(0, sideWeightKg);
+  let remaining = Number.isFinite(sideWeightKg) ? Math.max(0, sideWeightKg) : 0;
 
   for (const plate of sorted) {
-    const count = Math.floor(remaining / plate.weightKg + 0.001); // small epsilon for float precision
+    if (!Number.isFinite(plate.weightKg) || plate.weightKg <= 0) continue;
+    const count = Math.floor(remaining / plate.weightKg + 1e-7); // small epsilon for float precision
     if (count > 0) {
       quantities[plate.weightKg] = count;
       remaining -= count * plate.weightKg;
-      remaining = Math.round(remaining * 1000) / 1000; // avoid float drift
+      remaining = Math.round(remaining * 1e8) / 1e8; // avoid float drift
     }
   }
 
@@ -322,7 +324,7 @@ export function resolveVisualConfigFromWeight(
       const plateQuantities = sideWeight > 0
         ? plateConfigFromSideWeight(sideWeight, plates)
         : {};
-      return { type: equipment, barWeightKg: barWeight, plateQuantities } as BarbellConfig;
+      return { type: equipment, barWeightKg: barWeight, plateQuantities, totalWeightKg: storedWeightKg } as BarbellConfig;
     }
     case 'plate_loaded_machine': {
       const sideWeight = storedWeightKg / 2;
@@ -332,6 +334,7 @@ export function resolveVisualConfigFromWeight(
       return {
         type: 'plate_loaded_machine',
         startingResistanceKg: 0,
+        totalWeightKg: storedWeightKg,
         plateQuantities,
       } as PlateLoadedMachineConfig;
     }
@@ -478,7 +481,7 @@ export function getDefaultPresets(
 
         const label = swatches.length
           ? swatches.map(sw => sw.label).join(' + ')
-          : `${wKg} ${isImperial ? 'lb' : 'kg'}`;
+          : `${formatWeightValue(wKg, isImperial ? "imperial" : "metric")} ${isImperial ? "lb" : "kg"}`;
 
         return {
           id: `prev-${idx}`,
@@ -510,7 +513,7 @@ export function getDefaultPresets(
           id: 'pre-1',
           plates: { [p45]: 1, [p25]: 1 },
           reps: 8,
-          totalWeightKg: 45 * LB_TO_KG + (p45 + p25) * 2,
+          totalWeightKg: barWeightKg + (p45 + p25) * 2,
           label: '45 + 25',
           swatches: [
             { color: SPEC_LBS[45].face, label: '45', weightKg: p45 },
@@ -521,7 +524,7 @@ export function getDefaultPresets(
           id: 'pre-2',
           plates: { [p45]: 1 },
           reps: 10,
-          totalWeightKg: 45 * LB_TO_KG + p45 * 2,
+          totalWeightKg: barWeightKg + p45 * 2,
           label: '45',
           swatches: [{ color: SPEC_LBS[45].face, label: '45', weightKg: p45 }],
         },
@@ -529,7 +532,7 @@ export function getDefaultPresets(
           id: 'pre-3',
           plates: { [p25]: 1 },
           reps: 12,
-          totalWeightKg: 45 * LB_TO_KG + p25 * 2,
+          totalWeightKg: barWeightKg + p25 * 2,
           label: '25',
           swatches: [{ color: SPEC_LBS[25].face, label: '25', weightKg: p25 }],
         },
