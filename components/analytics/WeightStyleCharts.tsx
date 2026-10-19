@@ -6,7 +6,7 @@ import Svg, {
 } from 'react-native-svg';
 import { FONTS } from '../../constants/theme';
 import { scale, vs } from '../../constants/homeTheme';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useAnalyticsTheme as useTheme } from './AnalyticsTheme';
 
 const TREND_H = 176;
 const DELTA_H = 58;

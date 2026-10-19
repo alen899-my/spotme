@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
 import { FONTS } from '../../constants/theme';
 import { P } from '../../constants/homeTheme';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useAnalyticsTheme as useTheme } from './AnalyticsTheme';
 
 const W = Dimensions.get('window').width;
 const CHART_W = Math.min(W - 96, 560);

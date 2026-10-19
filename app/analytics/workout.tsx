@@ -1,12 +1,13 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, TextInput, FlatList, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, TextInput, FlatList } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONTS } from '../../constants/theme';
-import { useTheme } from '../../contexts/ThemeContext';
+import { WorkoutAnalyticsTheme, useAnalyticsTheme as useTheme } from '../../components/analytics/AnalyticsTheme';
+import { Card, CardHead, RangeChips, SectionNav, WorkoutOverview, WORKOUT_CHART_COLORS as CHART_COLORS, WORKOUT_BODY_COLORS as BODY_PART_COLORS } from '../../components/analytics/WorkoutAnalyticsDesign';
 import { API_URL } from '../../utils/api';
 import { getToken } from '../../utils/tokenStorage';
 import { parseStoredWeight, parseStoredHeight } from '../../utils/units';
@@ -14,14 +15,14 @@ import ExerciseCard from '../../components/exercises/ExerciseCard';
 import BodyStatusCard from '../../components/home/BodyStatusCard';
 import { TrendChart, TapBarChart } from '../../components/analytics/WeightStyleCharts';
 import {
-  Card, CardHead, KpiTile, ProgressRow, RangeChips,
+  ProgressRow,
   ThemedDonut, ChartToggle, CardFooter, FooterStat, MiniStatGrid,
-  ChipRow, KeyValue, StickyBar, SectionNav, AnalyticsSkeleton, EmptyState,
-  CHART_COLORS, BODY_PART_COLORS, AnalyticsRange,
+  ChipRow, KeyValue, AnalyticsSkeleton, EmptyState,
+  AnalyticsRange,
 } from '../../components/analytics/AnalyticsUI';
 // Note: CardTitle intentionally not imported (all cards use CardHead).
 
-const SCREEN_W = Dimensions.get('window').width;
+
 
 const SECTIONS = [
   { key: 'overview', label: 'Overview', icon: 'grid' },
@@ -30,11 +31,11 @@ const SECTIONS = [
   { key: 'rhythm', label: 'Rhythm', icon: 'calendar' },
   { key: 'pacing', label: 'Pacing', icon: 'timer' },
   { key: 'muscles', label: 'Muscles', icon: 'body' },
-  { key: 'prs', label: 'PRs', icon: 'trophy' },
+  { key: 'prs', label: 'Records', icon: 'trophy' },
 ];
 
 const PROG_METRICS = [
-  { key: 'maxWeight', label: 'Max Wt', color: '#F7CB16', unit: 'kg', point: 'maxWeight' },
+  { key: 'maxWeight', label: 'Max weight', color: '#F7CB16', unit: 'kg', point: 'maxWeight' },
   { key: 'estimated1rm', label: '1RM', color: '#06B6D4', unit: 'kg', point: 'estimated1rm' },
   { key: 'volume', label: 'Volume', color: '#8B5CF6', unit: 'kg', point: 'totalVolume' },
   { key: 'reps', label: 'Max Reps', color: '#10B981', unit: 'reps', point: 'maxReps' },
@@ -73,6 +74,10 @@ const fmtHour = (h: number) => {
 };
 
 export default function WorkoutAnalyticsScreen() {
+  return <WorkoutAnalyticsTheme><WorkoutAnalyticsContent /></WorkoutAnalyticsTheme>;
+}
+
+function WorkoutAnalyticsContent() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -83,7 +88,6 @@ export default function WorkoutAnalyticsScreen() {
   const [updated, setUpdated] = useState<Date | null>(null);
   const [activeSection, setActiveSection] = useState<string>('overview');
   const scrollRef = React.useRef<ScrollView>(null);
-  const sectionY = React.useRef<Record<string, number>>({});
   const [volView, setVolView] = useState<'timeline' | 'fatigue'>('timeline');
   const [timeView, setTimeView] = useState<'curve' | 'bars'>('curve');
   // Progression explorer
@@ -122,12 +126,7 @@ export default function WorkoutAnalyticsScreen() {
 
   const jumpTo = (key: string) => {
     setActiveSection(key);
-    const y = sectionY.current[key];
-    if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - 110), animated: true });
-  };
-
-  const markSection = (key: string) => (e: any) => {
-    sectionY.current[key] = e.nativeEvent.layout.y;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
   const fetchExercises = useCallback(async () => {
@@ -210,7 +209,7 @@ export default function WorkoutAnalyticsScreen() {
     hint: `${fmtHour(c.hour)} – ${fmtHour((c.hour + 1) % 24)} · ${c.count || 0} sessions`,
     ...(peak && c.hour === peak.hour && (c.count || 0) > 0 ? { color: CHART_COLORS.sky } : {}),
   }));
-  const peakLabel = peak?.label || '8 PM';
+  const peakLabel = peak?.label || '\u2014';
   const schemes = data?.repSchemes;
   const skipped = data?.skippedExercises || [];
   const ratings = data?.ratingsDistribution || [];
@@ -246,22 +245,23 @@ export default function WorkoutAnalyticsScreen() {
   const progHistory = prog?.timeline || [];
   const progSum = prog?.summary;
   const activePct = (k?.totalDurationMinutes || 0) > 0
-    ? Math.round(((k?.activeDurationMinutes || 0) / (k?.totalDurationMinutes || 1)) * 100) : 70;
+    ? Math.round(((k?.activeDurationMinutes || 0) / (k?.totalDurationMinutes || 1)) * 100) : 0;
   const completionPct = (k?.totalExercisesPerformed || 0) > 0
     ? Math.round((((k?.totalExercisesPerformed || 0) - (k?.skippedExercisesCount || 0)) / (k?.totalExercisesPerformed || 1)) * 100) : 100;
   const avgTutPerSet = (k?.totalSets || 0) > 0 ? Math.round(((k?.totalTutMinutes || 0) * 60) / (k?.totalSets || 1)) : 0;
-  const weeklyAvg = (k?.totalWorkouts || 0) > 0 ? ((k?.totalWorkouts || 0) / 4).toFixed(1) : null;
+  const activeDays = timeline.filter((day: any) => Number(day.workoutsCount) > 0).length;
 
   const hasData = !!data && ((data?.kpis?.totalWorkouts || 0) > 0 || (data?.timeline || []).length > 0);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 1000, alignSelf: 'center' }}>
+      <View style={[styles.header, { paddingTop: 14 }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.text }]}>Workout Analytics</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Workout insights</Text>
           {!!updated && (
             <Text style={[styles.sub, { color: colors.textMuted }]}>
               Updated {updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -269,15 +269,22 @@ export default function WorkoutAnalyticsScreen() {
           )}
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Refresh analytics"
+          disabled={loading}
           onPress={() => fetchData(range)}
           activeOpacity={0.7}
           style={[styles.refreshBtn, { borderColor: colors.border }]}
         >
-          <Ionicons name="refresh" size={18} color={colors.primary} />
+          {loading ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="refresh" size={18} color={colors.primary} />}
         </TouchableOpacity>
       </View>
 
-      {loading && !data ? (
+      <View style={{ paddingHorizontal: 20, paddingBottom: 14, gap: 5 }}>
+        <RangeChips value={range} onChange={setRange} />
+        {hasData && <SectionNav sections={SECTIONS} active={activeSection} onJump={jumpTo} />}
+      </View>
+      {loading && !refreshing ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
           <AnalyticsSkeleton tiles={6} cards={3} />
         </ScrollView>
@@ -287,9 +294,6 @@ export default function WorkoutAnalyticsScreen() {
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 40 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(range, true); }} tintColor={colors.primary} />}
         >
-          <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
-            <RangeChips value={range} onChange={(r) => { setRange(r); fetchData(r); }} />
-          </View>
           <EmptyState
             icon="barbell"
             title="No workouts yet"
@@ -301,35 +305,19 @@ export default function WorkoutAnalyticsScreen() {
       ) : (
         <ScrollView
           ref={scrollRef}
-          stickyHeaderIndices={[0]}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 12) + 24 }]}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(range, true); }} tintColor={colors.primary} />}
         >
-          <StickyBar>
-            <RangeChips value={range} onChange={(r) => { setRange(r); fetchData(r); }} />
-            <SectionNav sections={SECTIONS} active={activeSection} onJump={jumpTo} />
-          </StickyBar>
-          <View onLayout={markSection('overview')} />
 
-          {/* ── 1. KPI HERO RIBBON (same 6 tiles as admin) ── */}
-          {k && (
-            <View style={styles.kpiGrid}>
-              <KpiTile icon="barbell" label="Total Volume" value={`${fmtVol(k.totalVolumeKg || 0)} kg`} sub={`Avg ${Math.round(k.avgVolumeKg || 0)} kg / session`} color={CHART_COLORS.amber} />
-              <KpiTile icon="checkmark-circle" label="Workouts Completed" value={`${k.completedWorkouts ?? 0}/${k.totalWorkouts ?? 0}`} sub={`${k.completionRate ?? 0}% completion`} color={CHART_COLORS.sky} />
-              <KpiTile icon="time" label="Avg Duration" value={`${k.avgDurationMinutes ?? 0} mins`} sub={`Total ${(k.totalDurationMinutes || 0) >= 60 ? `${Math.floor((k.totalDurationMinutes || 0) / 60)}h ${(k.totalDurationMinutes || 0) % 60}m` : `${k.totalDurationMinutes || 0}m`}`} color="#818CF8" />
-              <KpiTile icon="trophy" label="PRs Hit" value={`${k.totalPrsHit ?? 0} records`} sub={`${k.uniqueExercisesCount ?? 0} exercises used`} color={CHART_COLORS.amber} />
-              <KpiTile icon="flame" label="Calories Burned" value={`${(k.totalCaloriesBurned || 0) > 1000 ? `${((k.totalCaloriesBurned || 0) / 1000).toFixed(1)}k` : Math.round(k.totalCaloriesBurned || 0)} kcal`} sub={`${k.calorieBurnRateKcalMin ?? 0} kcal/min`} color={CHART_COLORS.rose} />
-              <KpiTile icon="layers" label="Total Sets" value={`${(k.totalSets || 0).toLocaleString()} sets`} sub={`${(k.totalReps || 0).toLocaleString()} total reps`} color={CHART_COLORS.emerald} />
-            </View>
-          )}
+          {activeSection === 'overview' && k && <WorkoutOverview kpis={k} days={dayOfWeek} onSection={jumpTo} />}
 
-          {/* ── 2. EXERCISE PROGRESS & HISTORY ── */}
-          <View onLayout={markSection('progress')} />
+          {activeSection === 'progress' && <>
           <Card>
             <CardHead
-              icon="trending-up" iconColor={CHART_COLORS.amber} title="Exercise Progress & History"
-              subtitle="Swipe your lifts, tap one to track it"
+              icon="trending-up" iconColor={CHART_COLORS.amber} title="Lift progression"
+              subtitle="Choose a lift to explore your progress"
               badge={exList.length ? `${exList.length} lifts` : undefined}
             />
             <TextInput
@@ -499,7 +487,8 @@ export default function WorkoutAnalyticsScreen() {
           </Card>
 
           {/* ── 3. VOLUME INSIGHTS (timeline toggle + bottom metrics + muscle donut) ── */}
-          <View onLayout={markSection('volume')} />
+          </>}
+          {activeSection === 'volume' && <>
           <Card>
             <CardHead
               icon="barbell" iconColor={CHART_COLORS.amber}
@@ -511,8 +500,8 @@ export default function WorkoutAnalyticsScreen() {
                   value={volView}
                   onChange={setVolView}
                   options={[
-                    { key: 'timeline', label: 'Volume Over Time' },
-                    { key: 'fatigue', label: 'Sets Breakdown' },
+                    { key: 'timeline', label: 'Timeline' },
+                    { key: 'fatigue', label: 'By set' },
                   ]}
                 />
               }
@@ -548,7 +537,8 @@ export default function WorkoutAnalyticsScreen() {
             )}
           </Card>
 
-          <View onLayout={markSection('muscles')} />
+          </>}
+          {activeSection === 'muscles' && <>
           <Card>
             <CardHead icon="pie-chart" iconColor={CHART_COLORS.sky} title="Volume by Muscle Group" subtitle="Total kilograms lifted per muscle group" />
             <ThemedDonut
@@ -563,7 +553,8 @@ export default function WorkoutAnalyticsScreen() {
           </Card>
 
           {/* ── 3. FREQUENCY (day histogram + 24h curve/bars + consistency gauges) ── */}
-          <View onLayout={markSection('rhythm')} />
+          </>}
+          {activeSection === 'rhythm' && <>
           <Card>
             <CardHead
               icon="calendar" iconColor={CHART_COLORS.amber} title="Workouts by Day"
@@ -577,7 +568,7 @@ export default function WorkoutAnalyticsScreen() {
               unit=""
             />
             <CardFooter>
-              <FooterStat label="Weekly Average:" value={weeklyAvg ? `${weeklyAvg} workouts/week` : '—'} />
+              <FooterStat label="Active days:" value={String(activeDays)} />
             </CardFooter>
           </Card>
 
@@ -620,7 +611,7 @@ export default function WorkoutAnalyticsScreen() {
                     key={p.period}
                     style={{
                       width: `${p.pct}%`, height: '100%',
-                      backgroundColor: p.period === 'morning' ? CHART_COLORS.amber : p.period === 'afternoon' ? CHART_COLORS.sky : p.period === 'evening' ? CHART_COLORS.purple : '#818CF8',
+                      backgroundColor: p.period === 'morning' ? CHART_COLORS.amber : p.period === 'afternoon' ? CHART_COLORS.sky : p.period === 'evening' ? CHART_COLORS.purple : '#8B5CF6',
                     }}
                   />
                 )
@@ -661,10 +652,11 @@ export default function WorkoutAnalyticsScreen() {
           </Card>
 
           {/* ── 4. DURATION & PACING (4 widgets, same as admin) ── */}
-          <View onLayout={markSection('pacing')} />
+          </>}
+          {activeSection === 'pacing' && <>
           <Card>
             <CardHead
-              icon="time" iconColor="#818CF8" title="Workout Time & Rest"
+              icon="time" iconColor="#8B5CF6" title="Workout Time & Rest"
               subtitle="Active lifting time vs rest time between sets"
               badge={`${k?.avgDurationMinutes ?? 0} mins avg / workout`}
             />
@@ -673,7 +665,7 @@ export default function WorkoutAnalyticsScreen() {
                 <Text style={[styles.widgetTitle, { color: colors.textMuted }]}>Active vs Rest · <Text style={{ color: colors.text, fontFamily: FONTS.bodyBold }}>{activePct}% Active</Text></Text>
                 <View style={[styles.splitTrack, { backgroundColor: colors.border }]}>
                   <View style={{ width: `${activePct}%`, backgroundColor: CHART_COLORS.sky, height: '100%' }} />
-                  <View style={{ width: `${100 - activePct}%`, backgroundColor: '#818CF8CC', height: '100%' }} />
+                  <View style={{ width: `${100 - activePct}%`, backgroundColor: '#8B5CF6CC', height: '100%' }} />
                 </View>
                 <Text style={[styles.widgetSub, { color: colors.textMuted }]}>{k?.activeDurationMinutes ?? 0}m active · {k?.totalRestMinutes ?? 0}m rest</Text>
               </View>
@@ -737,6 +729,8 @@ export default function WorkoutAnalyticsScreen() {
           </Card>
 
           {/* ── 6. ENERGY & WELLNESS (4 panels, same as admin) ── */}
+          </>}
+          {activeSection === 'overview' && <>
           <Card>
             <CardHead icon="heart" iconColor={CHART_COLORS.rose} title="Energy & Wellness" subtitle="Calories, intensity, hydration and ratings" />
             <View style={styles.widgetGrid}>
@@ -745,7 +739,7 @@ export default function WorkoutAnalyticsScreen() {
                 <Text style={[styles.widgetSub, { color: colors.textMuted }]}>Avg {k?.avgCaloriesBurned ?? 0} kcal · {k?.calorieBurnRateKcalMin ?? 0} kcal/min</Text>
               </View>
               <View style={[styles.widget, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-                <Text style={[styles.widgetTitle, { color: colors.textMuted }]}>Intensity (MET) · <Text style={{ color: colors.text, fontFamily: FONTS.bodyBold }}>{k?.avgMet && k.avgMet > 0 ? k.avgMet : '4.5'}</Text></Text>
+                <Text style={[styles.widgetTitle, { color: colors.textMuted }]}>Intensity (MET) · <Text style={{ color: colors.text, fontFamily: FONTS.bodyBold }}>{k?.avgMet && k.avgMet > 0 ? k.avgMet : '\u2014'}</Text></Text>
                 <Text style={[styles.widgetVerdict, { color: (k?.avgMet || 0) >= 6 ? CHART_COLORS.emerald : CHART_COLORS.amber }]}>
                   {(k?.avgMet || 0) >= 6 ? 'High Intensity' : 'Moderate-High'}
                 </Text>
@@ -755,7 +749,7 @@ export default function WorkoutAnalyticsScreen() {
                 <Text style={[styles.widgetSub, { color: colors.textMuted }]}>Avg {k?.avgWaterLiters ?? 0} L — {(k?.avgWaterLiters || 0) >= 0.5 ? 'Well Hydrated' : 'Adequate'}</Text>
               </View>
               <View style={[styles.widget, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-                <Text style={[styles.widgetTitle, { color: colors.textMuted }]}>Rating · <Text style={{ color: colors.text, fontFamily: FONTS.bodyBold }}>{k?.avgRating && k.avgRating > 0 ? k.avgRating : '4.9'}/5</Text></Text>
+                <Text style={[styles.widgetTitle, { color: colors.textMuted }]}>Rating · <Text style={{ color: colors.text, fontFamily: FONTS.bodyBold }}>{k?.avgRating && k.avgRating > 0 ? k.avgRating : '\u2014'}/5</Text></Text>
                 <Text style={[styles.widgetSub, { color: colors.textMuted }]}>{k?.totalRatingsCount ?? 0} reviews</Text>
               </View>
             </View>
@@ -769,6 +763,8 @@ export default function WorkoutAnalyticsScreen() {
           </Card>
 
           {/* ── SESSIONS & MINUTES ── */}
+          </>}
+          {activeSection === 'rhythm' && <>
           <Card>
             <CardHead icon="bar-chart" iconColor={CHART_COLORS.emerald} title="Sessions & Minutes" subtitle="Workouts and active minutes per day" />
             <TapBarChart data={sessionBars} color={CHART_COLORS.emerald} unit="sessions" />
@@ -777,7 +773,8 @@ export default function WorkoutAnalyticsScreen() {
           </Card>
 
           {/* ── 7. TOP PRs + MUSCLE TARGETS ── */}
-          <View onLayout={markSection('prs')} />
+          </>}
+          {activeSection === 'prs' && <>
           {topPrs.length > 0 && (
             <Card>
               <CardHead icon="trophy" iconColor={CHART_COLORS.amber} title="Top PRs" subtitle="Heaviest lifts in range" badge={`${topPrs.length} lifts`} />
@@ -796,6 +793,9 @@ export default function WorkoutAnalyticsScreen() {
             </Card>
           )}
 
+          {topPrs.length === 0 && <Card><EmptyState icon="trophy-outline" title="No records in this period" message="Your personal records will appear here as you log your lifts." /></Card>}
+          </>}
+          {activeSection === 'muscles' && <>
           {muscleTargets.length > 0 && (
             <Card>
               <CardHead icon="locate" iconColor={CHART_COLORS.purple} title="Muscle Targets" subtitle="Volume by target muscle" />
@@ -813,7 +813,7 @@ export default function WorkoutAnalyticsScreen() {
 
           {/* ── 8. BODY HEAT MAP — home screen component, fed by analytics range ── */}
           {heat.length > 0 && (
-            <View onLayout={markSection('heatbody')}>
+            <View>
               <BodyStatusCard
                 gender={gender}
                 weightKg={weightKg}
@@ -826,20 +826,22 @@ export default function WorkoutAnalyticsScreen() {
             </View>
           )}
 
+          </>}
         </ScrollView>
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, gap: 8 },
-  backBtn: { marginLeft: -6, padding: 4 },
-  title: { fontFamily: FONTS.heading, fontSize: 24 },
+  backBtn: { width: 40, height: 44, justifyContent: 'center', alignItems: 'center' },
+  title: { fontFamily: FONTS.bodySemiBold, fontSize: 26 },
   sub: { fontFamily: FONTS.body, fontSize: 12, marginTop: 1 },
   refreshBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { paddingHorizontal: 16, paddingTop: 4 },
+  list: { paddingHorizontal: 20, paddingTop: 4 },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, marginBottom: 8 },
   rank: { width: 28, height: 28, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
