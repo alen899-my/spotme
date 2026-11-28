@@ -16,23 +16,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
       - name: Install Vercel CLI
         run: npm install -g vercel@latest
 
       - name: Deploy backend to Vercel (production)
         working-directory: backend
+        # VERCEL_ORG_ID and VERCEL_PROJECT_ID are read automatically by the CLI
+        # from env — no need for `vercel pull` or `vercel build` in CI.
+        # Get these values by running `vercel link` once locally inside /backend,
+        # then reading .vercel/project.json  (orgId → VERCEL_ORG_ID, projectId → VERCEL_PROJECT_ID).
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_BACKEND }}
         run: |
           echo "🚀 Deploying SpotMe backend to Vercel..."
-          vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-          vercel build --prod --token=$VERCEL_TOKEN
-          vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+          vercel deploy --prod --token=$VERCEL_TOKEN
           echo "✅ Backend deployed to Vercel successfully!"
