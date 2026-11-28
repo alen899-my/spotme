@@ -90,6 +90,21 @@ export default function NutritionPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [autoRefresh, setAutoRefresh] = useState(true)
 
+  // Foods state
+  const [foods, setFoods] = useState<FoodItem[]>([])
+  const [foodsTotal, setFoodsTotal] = useState(0)
+  const [foodsLoading, setFoodsLoading] = useState(true)
+  const [foodsPage, setFoodsPage] = useState(1)
+  const [foodsSearch, setFoodsSearch] = useState("")
+  const [selectedCategory, setSelectedCategory] = useState("ALL")
+
+  // Meals state
+  const [meals, setMeals] = useState<LoggedMeal[]>([])
+  const [mealsTotal, setMealsTotal] = useState(0)
+  const [mealsLoading, setMealsLoading] = useState(true)
+  const [mealsPage, setMealsPage] = useState(1)
+  const [previewImage, setPreviewImage] = useState<string | null>(null)
+
   // Fetch Nutrition Analytics (cache-busted so new logs show instantly)
   const fetchNutritionAnalytics = async (userId: number | null, rangeVal: NutritionRange, silent = false) => {
     if (!silent) setAnalyticsLoading(true)
@@ -142,21 +157,6 @@ export default function NutritionPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRefresh, activeTab, selectedUserId, range, mealsPage, foodsPage, selectedCategory])
-
-  // Foods state
-  const [foods, setFoods] = useState<FoodItem[]>([])
-  const [foodsTotal, setFoodsTotal] = useState(0)
-  const [foodsLoading, setFoodsLoading] = useState(true)
-  const [foodsPage, setFoodsPage] = useState(1)
-  const [foodsSearch, setFoodsSearch] = useState("")
-  const [selectedCategory, setSelectedCategory] = useState("ALL")
-
-  // Meals state
-  const [meals, setMeals] = useState<LoggedMeal[]>([])
-  const [mealsTotal, setMealsTotal] = useState(0)
-  const [mealsLoading, setMealsLoading] = useState(true)
-  const [mealsPage, setMealsPage] = useState(1)
-  const [previewImage, setPreviewImage] = useState<string | null>(null)
 
   // Add Food Modal State
   const [showAddModal, setShowAddModal] = useState(false)
