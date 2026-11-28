@@ -325,7 +325,8 @@ async function createExercise({ body, files }) {
   };
 
   const imageUrl = getFileUrl('image');
-  const gifUrl = getFileUrl('gif');
+  // Presigned flow: gif_url sent directly in body after client uploaded to R2
+  const gifUrl = body.gif_url || (body.gif_key ? `${process.env.CLOUDFLARE_R2_PUBLIC_URL}/${body.gif_key}` : null) || getFileUrl('gif');
 
   const secondaryArray = secondary_muscles
     ? secondary_muscles.split(',').map((s) => s.trim()).filter(Boolean)
@@ -375,9 +376,13 @@ async function updateExercise(id, { body, files }) {
   const imageUrl = body.remove_image === '1'
     ? null
     : (getFileUrl('image') || existing.rows[0].image_url);
+  // Presigned flow: gif_url / gif_key sent in body after client uploaded directly to R2
   const gifUrl = body.remove_gif === '1'
     ? null
-    : (getFileUrl('gif') || existing.rows[0].gif_url);
+    : (body.gif_url
+        || (body.gif_key ? `${process.env.CLOUDFLARE_R2_PUBLIC_URL}/${body.gif_key}` : null)
+        || getFileUrl('gif')
+        || existing.rows[0].gif_url);
 
   const secondaryArray = secondary_muscles
     ? secondary_muscles.split(',').map((s) => s.trim()).filter(Boolean)

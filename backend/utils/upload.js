@@ -12,10 +12,13 @@ const s3 = new S3Client({
   },
 });
 
+// ─── Vercel-safe inline upload (images only, max 4 MB) ───────────────────────
+// Large files (GIFs, APKs, AABs) must use presigned URL flow via /api/admin/presign-upload
+// or /api/presign-upload so they bypass Vercel's 4.5 MB body limit entirely.
 const upload = multer({
   limits: {
-    fileSize: 600 * 1024 * 1024, // 600 MB
-    fieldSize: 50 * 1024 * 1024,
+    fileSize: 4 * 1024 * 1024, // 4 MB — safe for Vercel Hobby/Pro
+    fieldSize: 10 * 1024 * 1024,
   },
   storage: multerS3({
     s3: s3,

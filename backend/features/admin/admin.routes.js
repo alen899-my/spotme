@@ -8,6 +8,22 @@ const authenticateAdmin = require('../../middleware/adminAuth');
 const authenticateAdminOrBuildToken = require('../../middleware/adminBuildAuth');
 const upload = require('../../utils/upload');
 const { validate, schemas } = require('../../middleware/validate');
+const { getPresignedUploadUrl } = require('../../utils/presign');
+
+// ─── Universal Presigned Upload URL ───────────────────────────────────────────
+// Use this for ANY file > 4 MB (exercise GIFs, APK/AAB builds, file-replacer media).
+// Client PUTs directly to R2 — Vercel never touches the file body.
+// Body: { filename, folder, fileType?, fileSize? }
+// Returns: { uploadUrl, fileKey, fileUrl, expiresIn }
+router.post('/presign-upload', authenticateAdminOrBuildToken, async (req, res) => {
+  try {
+    const { filename, folder, fileType, fileSize } = req.body;
+    const result = await getPresignedUploadUrl({ filename, folder, fileType, fileSize });
+    res.json(result);
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ message: err.message || 'Failed to generate upload URL' });
+  }
+});
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 router.post('/login', adminController.login);
@@ -28,13 +44,25 @@ router.delete('/feedback/:id', authenticateAdmin, adminController.deleteFeedback
 router.get('/active-users', authenticateAdmin, adminController.getActiveUsers);
 
 // ─── Exercise CRUD ────────────────────────────────────────────────────────────
+// Image (< 4 MB) → inline multer-S3 OK.
+// GIF (can be > 4 MB) → use presigned flow:
+//   1. POST /api/admin/presign-upload { filename, folder:'exercises' } → { uploadUrl, fileKey, fileUrl }
+//   2. PUT gif directly to uploadUrl (R2, bypasses Vercel)
+//   3. POST /api/admin/exercises with { gif_key, gif_url } in body (no multipart gif field)
+// Legacy multipart gif still works for local dev.
+const exerciseUploadMiddleware = (req, res, next) => {
+  // If gif comes via presigned flow (file_key or gif_key in body), only handle image inline
+  const hasPresignedGif = req.body?.gif_key || req.body?.gif_url;
+  const fields = hasPresignedGif
+    ? [{ name: 'image', maxCount: 1 }]
+    : [{ name: 'image', maxCount: 1 }, { name: 'gif', maxCount: 1 }];
+  upload.fields(fields)(req, res, next);
+};
+
 router.post(
   '/exercises',
   authenticateAdmin,
-  upload.fields([
-    { name: 'image', maxCount: 1 },
-    { name: 'gif', maxCount: 1 },
-  ]),
+  exerciseUploadMiddleware,
   validate(schemas.createExercise),
   adminController.createExercise
 );
@@ -42,10 +70,7 @@ router.post(
 router.put(
   '/exercises/:id',
   authenticateAdmin,
-  upload.fields([
-    { name: 'image', maxCount: 1 },
-    { name: 'gif', maxCount: 1 },
-  ]),
+  exerciseUploadMiddleware,
   adminController.updateExercise
 );
 

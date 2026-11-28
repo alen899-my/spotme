@@ -34,6 +34,7 @@ const app = express();
 const allowedOrigins = [
   'https://spotme-gym.vercel.app',   // expo web
   'https://spotme-kdjd.vercel.app',  // admin panel
+  'https://spotme-smoky.vercel.app', // main vercel deployment
 ];
 if (process.env.FRONTEND_URL) {
   allowedOrigins.push(process.env.FRONTEND_URL);

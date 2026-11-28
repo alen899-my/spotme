@@ -1,4 +1,4 @@
-name: Deploy Backend to AWS EC2
+name: Deploy Backend to Vercel
 
 on:
   push:
@@ -10,22 +10,29 @@ on:
 
 jobs:
   deploy:
-    name: Deploy to EC2 via SSH
+    name: Deploy to Vercel
     runs-on: ubuntu-latest
     steps:
-      - name: SSH and Update Server
-        uses: appleboy/ssh-action@master
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            echo "🚀 Connecting to SpotMe EC2 Instance..."
-            cd ~/spotme/backend
-            echo "📥 Pulling latest changes from main branch..."
-            git pull origin main
-            echo "📦 Installing any new dependencies..."
-            npm install --omit=dev
-            echo "🔄 Reloading PM2 backend service with zero downtime..."
-            pm2 reload spotme-backend --update-env
-            echo "✅ Deployment completed successfully!"
+          node-version: 20
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Deploy backend to Vercel (production)
+        working-directory: backend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_BACKEND }}
+        run: |
+          echo "🚀 Deploying SpotMe backend to Vercel..."
+          vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+          vercel build --prod --token=$VERCEL_TOKEN
+          vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+          echo "✅ Backend deployed to Vercel successfully!"

@@ -91,13 +91,21 @@ async function generateGif(req, res) {
 
 /**
  * Controller to replace media with uploaded GIF.
+ *
+ * Supports two flows:
+ *  - PRESIGNED (Vercel-safe): client sent { file_key } in body after uploading
+ *    directly to R2 via a presigned URL — no multipart body reaches Vercel.
+ *  - LEGACY: req.file populated by multer-S3 (for local / non-serverless deploys).
  */
 async function replaceMedia(req, res) {
   try {
     const { id } = req.params;
-    if (!req.file) return res.status(400).json({ message: 'No GIF file uploaded' });
 
-    const exercise = await fileReplacerService.replaceMedia(id, req.file.key);
+    // Presigned flow: file_key comes from req.body (JSON), req.file is absent
+    const r2Key = req.body?.file_key || req.file?.key;
+    if (!r2Key) return res.status(400).json({ message: 'No GIF file or file_key provided' });
+
+    const exercise = await fileReplacerService.replaceMedia(id, r2Key);
     return res.json({ success: true, exercise });
   } catch (error) {
     console.error('Replace media error:', error);
