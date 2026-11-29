@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, FlatList,
   TouchableOpacity, ActivityIndicator, Image,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -100,19 +100,19 @@ export default function ReportsListScreen() {
   const s = makeStyles(colors);
 
   return (
-    <View style={s.container}>
-      <View style={[s.header, { backgroundColor: isDark ? colors.bg : colors.primary, paddingTop: insets.top }]}>
-        <TouchableOpacity onPress={() => router.back()} style={[s.backBtn, { backgroundColor: isDark ? colors.inputBg : 'rgba(255,255,255,0.15)' }]}>
-          <Ionicons name="chevron-back" size={22} color={isDark ? colors.primary : '#FFF'} />
+    <SafeAreaView edges={['top', 'left', 'right']} style={s.container}>
+      <View style={[s.header, { backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border, paddingTop: 12, paddingBottom: 10 }]}>
+        <TouchableOpacity onPress={() => router.back()} style={[s.backBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9', borderWidth: 1, borderColor: colors.border }]}>
+          <Ionicons name="chevron-back" size={20} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: isDark ? colors.text : '#FFF' }]}>Workout Reports</Text>
+        <Text style={[s.headerTitle, { color: colors.text }]}>Workout Reports</Text>
         <View style={{ flex: 1 }} />
         {pendingCount > 0 && (
           <TouchableOpacity
             onPress={() => router.push('/daily/reports/new')}
-            style={[s.newBtn, { backgroundColor: isDark ? 'rgba(37,150,190,0.15)' : 'rgba(255,255,255,0.15)' }]}
+            style={[s.newBtn, { backgroundColor: isDark ? 'rgba(37,150,190,0.16)' : '#E0F2FE' }]}
           >
-            <Ionicons name="add" size={20} color={isDark ? colors.primary : '#FFF'} />
+            <Ionicons name="add" size={20} color={colors.primary} />
           </TouchableOpacity>
         )}
       </View>
@@ -132,20 +132,20 @@ export default function ReportsListScreen() {
               <TouchableOpacity
                 style={[s.generateCard, { backgroundColor: colors.card, borderColor: colors.border }]}
                 onPress={() => router.push('/daily/reports/new')}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
               >
-                <View style={[s.generateIcon, { backgroundColor: isDark ? 'rgba(37,150,190,0.12)' : 'rgba(37,150,190,0.1)' }]}>
-                  <MaterialCommunityIcons name="robot-outline" size={24} color={colors.primary} />
-                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[s.generateTitle, { color: colors.text }]}>Generate Reports</Text>
                   <Text style={[s.generateSub, { color: colors.textMuted }]}>
-                    {pendingCount} workout{pendingCount !== 1 ? 's' : ''} without analysis
+                    {pendingCount} workout{pendingCount !== 1 ? 's' : ''} ready for analysis
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                <View style={[s.generatePill, { backgroundColor: colors.primary + '18' }]}>
+                  <Text style={[s.generatePillText, { color: colors.primary }]}>Open</Text>
+                  <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                </View>
               </TouchableOpacity>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => {
             const isGenerating = item.status === 'generating';
@@ -160,44 +160,53 @@ export default function ReportsListScreen() {
                 onPress={() => {
                   router.push(`/daily/report/${item.id}`);
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
               >
                 <View style={s.cardTop}>
-                  {isGenerating ? (
-                    <View style={[s.iconCircle, { backgroundColor: isDark ? 'rgba(37,150,190,0.12)' : 'rgba(37,150,190,0.1)' }]}>
-                      <MaterialCommunityIcons name="progress-check" size={20} color={colors.primary} />
-                    </View>
-                  ) : (
-                    <Image source={coachAvatarSource} style={s.coachAvatar} />
-                  )}
                   <View style={s.cardInfo}>
-                    <Text style={[s.cardDate, { color: colors.textMuted }]}>{item.workout_date}</Text>
+                    <View style={s.cardMetaRow}>
+                      <View style={[s.datePill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9' }]}>
+                        <Text style={[s.cardDate, { color: colors.textMuted }]}>{item.workout_date}</Text>
+                      </View>
+                      {isGenerating && (
+                        <View style={[s.statusPill, { backgroundColor: 'rgba(245,158,11,0.14)' }]}>
+                          <Text style={[s.statusPillText, { color: '#D97706' }]}>{progPct}%</Text>
+                        </View>
+                      )}
+                    </View>
                     <Text style={[s.cardSummary, { color: colors.text }]} numberOfLines={2}>
                       {isGenerating ? (phase || 'Generating workout analysis...') : item.summary}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                  <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
                 </View>
-                <View style={s.cardStats}>
-                  {item.total_duration_seconds ? (
-                    <Text style={[s.stat, { color: colors.textDim }]}>
-                      {Math.round(item.total_duration_seconds / 60)} min
-                    </Text>
-                  ) : null}
-                  {item.total_volume ? (
-                    <Text style={[s.stat, { color: colors.textDim }]}>
-                      {formatWeightValue(Math.round(Number(item.total_volume)), unitSystem)} {weightUnit(unitSystem)}
-                    </Text>
-                  ) : null}
-                  {isGenerating ? (
-                    <View style={s.progressRow}>
-                      <View style={[s.miniProgressBg, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}>
-                        <View style={[s.miniProgressFill, { width: `${Math.min(progPct, 100)}%` }]} />
+
+                {(item.total_duration_seconds || item.total_volume || isGenerating) ? (
+                  <View style={s.cardStats}>
+                    {item.total_duration_seconds ? (
+                      <View style={[s.statChip, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC' }]}>
+                        <Text style={[s.stat, { color: colors.textMuted }]}>
+                          {Math.round(item.total_duration_seconds / 60)} min
+                        </Text>
                       </View>
-                      <Text style={[s.stat, { color: '#F59E0B' }]}>{progPct}%</Text>
-                    </View>
-                  ) : null}
-                </View>
+                    ) : null}
+                    {item.total_volume ? (
+                      <View style={[s.statChip, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC' }]}>
+                        <Text style={[s.stat, { color: colors.textMuted }]}>
+                          {formatWeightValue(Math.round(Number(item.total_volume)), unitSystem)} {weightUnit(unitSystem)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {isGenerating ? (
+                      <View style={s.progressRow}>
+                        <View style={[s.miniProgressBg, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}>
+                          <View style={[s.miniProgressFill, { width: `${Math.min(progPct, 100)}%` }]} />
+                        </View>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+
                 <View style={s.actionsRow}>
                   <TouchableOpacity
                     style={[s.actionBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
@@ -208,7 +217,7 @@ export default function ReportsListScreen() {
                     {retrying ? (
                       <ActivityIndicator size="small" color={colors.primary} />
                     ) : (
-                      <Ionicons name="refresh-outline" size={15} color={colors.primary} />
+                      <Ionicons name="refresh-outline" size={14} color={colors.primary} />
                     )}
                     <Text style={[s.actionText, { color: colors.primary }]}>
                       {isGenerating ? 'Retry' : 'Regenerate'}
@@ -226,7 +235,7 @@ export default function ReportsListScreen() {
                     {deleting ? (
                       <ActivityIndicator size="small" color="#EF4444" />
                     ) : (
-                      <Ionicons name="trash-outline" size={15} color="#EF4444" />
+                      <Ionicons name="trash-outline" size={14} color="#EF4444" />
                     )}
                     <Text style={[s.actionText, { color: '#EF4444' }]}>Delete</Text>
                   </TouchableOpacity>
@@ -241,7 +250,7 @@ export default function ReportsListScreen() {
                 <Text style={[s.emptyText, { color: colors.textMuted }]}>No reports yet</Text>
                 <Text style={[s.emptySub, { color: colors.textDim }]}>Complete a workout to get an AI analysis</Text>
               </View>
-            ) : null
+            ) : undefined
           }
         />
       )}
@@ -257,7 +266,7 @@ export default function ReportsListScreen() {
           if (!actionId) setDeleteTarget(null);
         }}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -281,21 +290,18 @@ const makeStyles = (colors: any) => StyleSheet.create({
   emptySub: { fontFamily: FONTS.body, fontSize: 13, textAlign: 'center', paddingHorizontal: 40 },
   list: { padding: 16, paddingBottom: 40 },
   card: {
-    borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10,
+    borderRadius: 20, borderWidth: 1, padding: 16, marginBottom: 12,
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconCircle: {
-    width: 40, height: 40, borderRadius: 12,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  coachAvatar: {
-    width: 40, height: 40, borderRadius: 20,
-    borderWidth: 1.5, borderColor: colors.border,
-  },
-  cardInfo: { flex: 1, gap: 2 },
-  cardDate: { fontFamily: FONTS.body, fontSize: 11 },
-  cardSummary: { fontFamily: FONTS.body, fontSize: 13, lineHeight: 18 },
-  cardStats: { flexDirection: 'row', gap: 12, marginTop: 8, paddingLeft: 52, alignItems: 'center', flexWrap: 'wrap' },
+  cardInfo: { flex: 1, gap: 6 },
+  cardMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  datePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  statusPillText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
+  cardDate: { fontFamily: FONTS.bodyBold, fontSize: 11 },
+  cardSummary: { fontFamily: FONTS.bodySemiBold, fontSize: 14, lineHeight: 20 },
+  cardStats: { flexDirection: 'row', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' },
+  statChip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   stat: { fontFamily: FONTS.bodyBold, fontSize: 11 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   miniProgressBg: { height: 4, borderRadius: 2, flex: 1, overflow: 'hidden' },
@@ -304,7 +310,6 @@ const makeStyles = (colors: any) => StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginTop: 12,
-    paddingLeft: 52,
   },
   actionBtn: {
     minHeight: 34,
@@ -315,17 +320,18 @@ const makeStyles = (colors: any) => StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   actionText: { fontFamily: FONTS.bodyBold, fontSize: 12 },
   generateCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 16, borderWidth: 1, padding: 14, marginTop: 8,
+    borderRadius: 20, borderWidth: 1, padding: 16, marginTop: 6,
   },
-  generateIcon: {
-    width: 44, height: 44, borderRadius: 12,
-    justifyContent: 'center', alignItems: 'center',
+  generatePill: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999,
   },
-  generateTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 14 },
+  generatePillText: { fontFamily: FONTS.bodyBold, fontSize: 12 },
+  generateTitle: { fontFamily: FONTS.bodyBold, fontSize: 15 },
   generateSub: { fontFamily: FONTS.body, fontSize: 12, marginTop: 2 },
 });

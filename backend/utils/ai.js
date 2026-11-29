@@ -204,6 +204,9 @@ async function callGemini(prompt, imageUrl = null, model = null, options = {}) {
         const base64Data = Buffer.from(imgResponse.data).toString('base64');
         parts.push({ inlineData: { mimeType: contentType, data: base64Data } });
       } catch (imgErr) {
+        if (options.requireImage) {
+          throw new Error(`Failed to load image for vision analysis: ${imgErr.message}`);
+        }
         console.warn('[Gemini] Failed to fetch image, proceeding with text only:', imgErr.message);
       }
     }

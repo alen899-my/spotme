@@ -3,12 +3,11 @@ import {
   Text,
   StyleSheet,
   Animated,
-  Dimensions,
   StatusBar,
   Easing,
+  ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
-
-const { width: SW } = Dimensions.get("window");
 
 interface AnimatedSplashProps {
   onFinish: () => void;
@@ -16,9 +15,22 @@ interface AnimatedSplashProps {
 }
 
 export default function AnimatedSplash({ onFinish, fontsLoaded }: AnimatedSplashProps) {
+  const { width } = useWindowDimensions();
   const logoScale = useRef(new Animated.Value(0.75)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const containerFade = useRef(new Animated.Value(1)).current;
+  const finishedRef = useRef(false);
+
+  const finishOnce = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onFinish();
+  };
+
+  useEffect(() => {
+    const safety = setTimeout(finishOnce, 3500);
+    return () => clearTimeout(safety);
+  }, []);
 
   useEffect(() => {
     if (!fontsLoaded) return;
@@ -26,48 +38,50 @@ export default function AnimatedSplash({ onFinish, fontsLoaded }: AnimatedSplash
     Animated.parallel([
       Animated.timing(logoOpacity, {
         toValue: 1,
-        duration: 650,
+        duration: 500,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(logoScale, {
         toValue: 1.0,
-        duration: 650,
+        duration: 500,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start(() => {
       Animated.timing(logoScale, {
         toValue: 1.05,
-        duration: 1000,
+        duration: 800,
         easing: Easing.linear,
         useNativeDriver: true,
       }).start(() => {
         Animated.parallel([
           Animated.timing(logoScale, {
-            toValue: 2.8,
-            duration: 320,
+            toValue: 2.4,
+            duration: 280,
             easing: Easing.in(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.timing(logoOpacity, {
             toValue: 0,
-            duration: 280,
+            duration: 240,
             easing: Easing.in(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.timing(containerFade, {
             toValue: 0,
-            duration: 320,
+            duration: 280,
             easing: Easing.in(Easing.quad),
             useNativeDriver: true,
           }),
         ]).start(() => {
-          onFinish();
+          finishOnce();
         });
       });
     });
-  }, [onFinish, fontsLoaded]);
+  }, [fontsLoaded]);
+
+  const fontSize = Math.round(Math.min(Math.max((width / 390) * 58, 44), 72));
 
   return (
     <Animated.View
@@ -78,19 +92,21 @@ export default function AnimatedSplash({ onFinish, fontsLoaded }: AnimatedSplash
         },
       ]}
     >
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" />
 
-      {fontsLoaded && (
+      {fontsLoaded ? (
         <Animated.View
           style={{
             opacity: logoOpacity,
             transform: [{ scale: logoScale }],
           }}
         >
-          <Text style={styles.wordmark}>
+          <Text style={[styles.wordmark, { fontSize }]}>
             spot<Text style={styles.wordmarkMe}>ME</Text>
           </Text>
         </Animated.View>
+      ) : (
+        <ActivityIndicator size="small" color="#2596BE" />
       )}
     </Animated.View>
   );
@@ -98,28 +114,21 @@ export default function AnimatedSplash({ onFinish, fontsLoaded }: AnimatedSplash
 
 const styles = StyleSheet.create({
   root: {
-    ...StyleSheet.absoluteFillObject,
+    flex: 1,
+    width: "100%",
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    zIndex: 99999, // Render above all navigation bars and stacks
-    backgroundColor: "#000000", // Pure OLED Black background (Netflix style)
+    backgroundColor: "#000000",
   },
   wordmark: {
     fontFamily: "Outfit_900Black",
-    fontSize: scale(64),
     color: "#FFFFFF",
-    letterSpacing: -2.8,
+    letterSpacing: -2,
     textAlign: "center",
+    includeFontPadding: false,
   },
   wordmarkMe: {
-    color: "#F7CB16", // Brand Gold
-    textShadowColor: "rgba(247, 203, 22, 0.45)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 18,
+    color: "#F7CB16",
   },
 });
-
-function scale(n: number) {
-  const BASE_W = 390;
-  return Math.round((SW / BASE_W) * n);
-}

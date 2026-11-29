@@ -63,7 +63,7 @@ export default function NutritionAnalyticsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [activeSection, setActiveSection] = useState<string>('overview');
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<any>(null);
   const sectionY = React.useRef<Record<string, number>>({});
   const [calView, setCalView] = useState<'intake' | 'net'>('intake');
   const [macroFilter, setMacroFilter] = useState<'all' | 'protein' | 'carbs' | 'fat'>('all');
@@ -179,8 +179,8 @@ export default function NutritionAnalyticsScreen() {
   const hasData = !!data && (((data?.timeline || []).length > 0) || (recent.length > 0) || ((k?.loggedDaysCount || 0) > 0));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={[styles.header, { paddingTop: 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </TouchableOpacity>

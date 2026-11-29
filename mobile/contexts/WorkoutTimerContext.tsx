@@ -32,6 +32,8 @@ const WorkoutTimerContext = createContext<WorkoutTimerContextType>({
   stopRestTimer: () => {},
   pauseIdleTimer: () => {},
   resumeIdleTimer: () => {},
+  setWorkoutElapsed: () => {},
+  setRestTimer: () => {},
 });
 
 export const WorkoutTimerProvider = ({ children }: { children: ReactNode }) => {
@@ -57,7 +59,7 @@ export const WorkoutTimerProvider = ({ children }: { children: ReactNode }) => {
         const currentPeriod = Math.floor((Date.now() - idlePeriodStartRef.current) / 1000);
         setIdleAccumulated(idleAccumulatedRef.current + currentPeriod);
       }
-      }, 1000);
+    }, 1000);
   }, []);
 
   const stopWorkoutTimer = useCallback(() => {

@@ -12,7 +12,7 @@ interface DateCarouselProps {
 
 export default function DateCarousel({ selectedDate, onSelectDate, daysBack = 14 }: DateCarouselProps) {
   const { colors } = useTheme();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<any>(null);
 
   // Generate array of dates
   const dates = React.useMemo(() => {

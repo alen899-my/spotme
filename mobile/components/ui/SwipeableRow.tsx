@@ -171,7 +171,7 @@ export default function SwipeableRow({
           {children}
           {isOpen && (
             <TouchableOpacity
-              style={[StyleSheet.absoluteFillObject, styles.tapToCloseOverlay]}
+              style={[StyleSheet.absoluteFill, styles.tapToCloseOverlay]}
               activeOpacity={1}
               onPress={close}
             />
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   underlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: '#DC2626',
     flexDirection: 'row',
     justifyContent: 'flex-end',

@@ -208,8 +208,8 @@ export default function HomeScreen() {
               onPress={() => router.push("/daily/new")}
               activeOpacity={0.82}
             >
-              <AppImageBackground source={workoutBg} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-              <View style={[StyleSheet.absoluteFillObject, styles.loggerOverlay]} />
+              <AppImageBackground source={workoutBg} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <View style={[StyleSheet.absoluteFill, styles.loggerOverlay]} />
               <View style={[styles.quickLoggerIconWrap, { backgroundColor: isDark ? "rgba(37,150,190,0.15)" : "#E0F2FE" }]}>
                 <Ionicons name="barbell" size={scale(20)} color="#2596BE" />
               </View>
@@ -231,8 +231,8 @@ export default function HomeScreen() {
               onPress={() => router.push("/(tabs)/meals")}
               activeOpacity={0.82}
             >
-              <AppImageBackground source={foodBg} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-              <View style={[StyleSheet.absoluteFillObject, styles.loggerOverlay]} />
+              <AppImageBackground source={foodBg} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <View style={[StyleSheet.absoluteFill, styles.loggerOverlay]} />
               <View style={[styles.quickLoggerIconWrap, { backgroundColor: isDark ? "rgba(245,158,11,0.15)" : "#FEF3C7" }]}>
                 <Ionicons name="restaurant" size={scale(20)} color={isDark ? "#F59E0B" : "#D97706"} />
               </View>

@@ -675,7 +675,7 @@ export default function DailyTab() {
               <View key={item.id}>{renderWorkout({ item })}</View>
             ))}
           </View>
-        ) : null}
+        ) : undefined}
         ListEmptyComponent={(
           workouts.length === 0 ? (
             <View style={styles.centered}>
@@ -754,7 +754,7 @@ export default function DailyTab() {
         visible={showRestModal}
         transparent
         animationType="none"
-        onRequestClose={() => !loggingRest && setShowRestModal(false)}
+        onRequestClose={() => { if (!loggingRest) setShowRestModal(false); }}
       >
         <Pressable style={restModalStyles.modalOverlay} onPress={() => !loggingRest && setShowRestModal(false)}>
           <Pressable onPress={() => {}} style={[restModalStyles.modalSheet, { backgroundColor: colors.bg }]}>
@@ -1307,7 +1307,7 @@ const gateStyles = StyleSheet.create({
 
 const xpStyles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     zIndex: 200,
     justifyContent: 'center',
     alignItems: 'center',

@@ -8,13 +8,6 @@
     "orientation": "portrait",
     "icon": "./assets/appicn/appicon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "jsEngine": "hermes",
-    "splash": {
-      "image": "./assets/appicn/appicon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.alen899993.spotme",
@@ -30,8 +23,6 @@
         "foregroundImage":"./assets/appicn/appicon.png",
         "backgroundColor": "#000000"
       },
-      "usesCleartextTraffic": true,
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.alen899993.spotme",
       "versionCode": 1,
@@ -80,6 +71,14 @@
     "plugins": [
       "expo-router",
       "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/appicn/appicon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-notifications"
     ],

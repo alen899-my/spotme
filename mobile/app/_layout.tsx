@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { 
   useFonts, 
   Outfit_400Regular, 
+  Outfit_500Medium,
   Outfit_600SemiBold, 
   Outfit_700Bold, 
   Outfit_900Black 
@@ -111,8 +112,9 @@ function useNotificationSetup() {
 
 export default function RootLayout() {
   const [splashFinished, setSplashFinished] = useState(false);
-  const [loaded] = useFonts({
+  const [loaded, fontError] = useFonts({
     Outfit_400Regular,
+    Outfit_500Medium,
     Outfit_600SemiBold,
     Outfit_700Bold,
     Outfit_900Black,
@@ -128,7 +130,7 @@ export default function RootLayout() {
         <ToastProvider>
           <WorkoutTimerProvider>
             {!splashFinished ? (
-              <AnimatedSplash onFinish={() => setSplashFinished(true)} fontsLoaded={loaded} />
+              <AnimatedSplash onFinish={() => setSplashFinished(true)} fontsLoaded={loaded || Boolean(fontError)} />
             ) : (
               <>
                 <Stack screenOptions={{ headerShown: false }} />

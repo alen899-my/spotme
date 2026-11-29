@@ -8,8 +8,7 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import OptimizedImage from '../../components/ui/OptimizedImage';
 import { optimizeImage } from '../../utils/imageOptimizer';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import axios from 'axios';
 import { FONTS } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -21,9 +20,6 @@ import DatePicker from '../../components/ui/DatePicker';
 import PhysiqueUploadModal from '../../components/physique/PhysiqueUploadModal';
 
 const { width: SCREEN_W } = Dimensions.get('window');
-
-const coachAvatarSource = require('../../assets/coach/fit-cartoon-character-training.png');
-const bgImage = require('../../assets/coach/workout1.png');
 
 type Analysis = {
   id: number;
@@ -277,22 +273,17 @@ function AnalysisCard({
         style={[
           styles.coachBubble,
           {
-            backgroundColor: isDark
-              ? 'rgba(37,150,190,0.08)'
-              : 'rgba(37,150,190,0.05)',
-            borderColor: isDark
-              ? 'rgba(37,150,190,0.18)'
-              : 'rgba(37,150,190,0.2)',
+            backgroundColor: isDark ? colors.inputBg : '#F8FAFC',
+            borderColor: colors.border,
           },
         ]}
       >
-        <Image source={coachAvatarSource} style={styles.coachAvatar} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.coachName, { color: '#2596BE' }]}>Coach Spotty</Text>
+          <Text style={[styles.coachName, { color: colors.primary }]}>Assessment</Text>
           <Text
             style={[
               styles.coachMsg,
-              { color: isDark ? 'rgba(255,255,255,0.8)' : '#374151' },
+              { color: colors.textMuted },
             ]}
           >
             {item.coach_message}
@@ -526,37 +517,29 @@ export default function PhysiqueScreen() {
   const isSelectedToday = isToday(selectedDate);
   const limitReached = usedToday >= dailyLimit;
 
-  // ── Header bar (same pattern as Meals) ────────────────────────────────────
+  // ── Header bar ────────────────────────────────────────────────────────────
   const renderHeader = () => (
     <View>
       {/* Title row */}
-      <View style={[styles.headerRow, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.headerRow, { paddingTop: 12 }]}>
         <View style={styles.headerCopy}>
-          <View style={styles.headerTitleRow}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>Physique AI</Text>
-            <Image source={coachAvatarSource} style={styles.headerAvatar} />
-          </View>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Physique</Text>
           <Text style={[styles.headerSub, { color: colors.textMuted }]}>
-            Honest AI body assessment 
+            Body composition & progress scans
           </Text>
         </View>
 
         {/* New Analysis button — only show for today */}
         {isSelectedToday && (
           <TouchableOpacity
-            style={styles.newBtn}
+            style={[styles.newBtn, { backgroundColor: limitReached ? colors.border : colors.primary }]}
             onPress={() => setShowModal(true)}
             activeOpacity={0.85}
           >
-            <LinearGradient
-              colors={limitReached ? ['#455A64', '#546E7A'] : ['#1a6e8a', '#2596BE']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.newBtnInner}
-            >
+            <View style={styles.newBtnInner}>
               <Ionicons name="add" size={18} color="#FFF" />
               <Text style={styles.newBtnText}>New</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         )}
       </View>
@@ -566,18 +549,18 @@ export default function PhysiqueScreen() {
         style={[
           styles.limitStrip,
           {
-            backgroundColor: isDark ? '#161616' : '#F8FAFC',
-            borderBottomColor: isDark ? colors.border : '#EEF2F6',
+            backgroundColor: colors.card,
+            borderBottomColor: colors.border,
           },
         ]}
       >
-        <Ionicons name="analytics-outline" size={13} color="#2596BE" />
-        <Text style={[styles.limitStripText, { color: isDark ? 'rgba(255,255,255,0.55)' : '#607D8B' }]}>
+        <Ionicons name="analytics-outline" size={13} color={colors.primary} />
+        <Text style={[styles.limitStripText, { color: colors.textMuted }]}>
           Today:{' '}
-          <Text style={{ color: limitReached ? '#EF4444' : '#2596BE', fontFamily: FONTS.bodyBold }}>
+          <Text style={{ color: limitReached ? colors.error : colors.primary, fontFamily: FONTS.bodyBold }}>
             {usedToday}/{dailyLimit}
           </Text>{' '}
-          analyses used
+          scans used
         </Text>
         <View style={styles.limitDots}>
           {Array.from({ length: dailyLimit }).map((_, i) => (
@@ -589,11 +572,9 @@ export default function PhysiqueScreen() {
                   backgroundColor:
                     i < usedToday
                       ? limitReached
-                        ? '#EF4444'
-                        : '#2596BE'
-                      : isDark
-                      ? 'rgba(255,255,255,0.12)'
-                      : '#CBD5E1',
+                        ? colors.error
+                        : colors.primary
+                      : colors.border,
                 },
               ]}
             />
@@ -606,8 +587,7 @@ export default function PhysiqueScreen() {
         <DatePicker
           selectedDate={selectedDate}
           onSelectDate={setSelectedDate}
-          variant="nutrition"
-          backgroundImage={bgImage}
+          variant="default"
           loggedDates={loggedDates}
           showStatusMarkers={true}
         />
@@ -660,14 +640,16 @@ export default function PhysiqueScreen() {
     }
     return (
       <View style={styles.emptyState}>
-        <Image source={coachAvatarSource} style={styles.emptyCoach} />
-        <Text style={[styles.emptyTitle, { color: isDark ? '#fff' : '#1a1a1a' }]}>
-          {analyses.length === 0 ? 'No analyses yet' : 'No scans on this day'}
+        <View style={[styles.emptyIconCircle, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Ionicons name="body-outline" size={32} color={colors.primary} />
+        </View>
+        <Text style={[styles.emptyTitle, { color: colors.text }]}>
+          {analyses.length === 0 ? 'No scans yet' : 'No scans on this day'}
         </Text>
-        <Text style={[styles.emptySub, { color: isDark ? 'rgba(255,255,255,0.45)' : '#78909C' }]}>
+        <Text style={[styles.emptySub, { color: colors.textMuted }]}>
           {analyses.length === 0
-            ? 'Tap New to upload a photo\nand get your honest physique score'
-            : 'Select another date or tap New\nto add an analysis for today'}
+            ? 'Tap New to upload a photo\nand get your physique assessment'
+            : 'Select another date or tap New\nto add a scan for today'}
         </Text>
       </View>
     );
@@ -676,7 +658,7 @@ export default function PhysiqueScreen() {
   const listData = loading || uploading ? [] : filteredAnalyses;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.bg }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.bg }]}>
       <FlatList
         data={listData}
         keyExtractor={(item) => item.id.toString()}
@@ -730,7 +712,7 @@ export default function PhysiqueScreen() {
         deleteItem={deleteTarget ?? undefined}
         onConfirmDelete={() => handleDelete(deleteTarget!.id)}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -791,6 +773,10 @@ const styles = StyleSheet.create({
   loadingText: { fontFamily: FONTS.bodySemiBold, fontSize: 16 },
   loadingSubText: { fontFamily: FONTS.body, fontSize: 13 },
   emptyState: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 32, gap: 10 },
+  emptyIconCircle: {
+    width: 72, height: 72, borderRadius: 36, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 4,
+  },
   emptyCoach: { width: 100, height: 100, borderRadius: 50, marginBottom: 6 },
   emptyTitle: { fontFamily: FONTS.heading, fontSize: 24, letterSpacing: -0.5 },
   emptySub: { fontFamily: FONTS.body, fontSize: 13, textAlign: 'center', lineHeight: 20 },

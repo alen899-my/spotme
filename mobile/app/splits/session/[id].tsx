@@ -298,9 +298,9 @@ export default function SessionDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={styles.container}>
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View style={[styles.header, { paddingTop: 12 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={28} color={colors.text} />
           </TouchableOpacity>
@@ -421,7 +421,7 @@ export default function SessionDetailScreen() {
           >
             <TouchableOpacity 
               activeOpacity={1} 
-              style={StyleSheet.absoluteFillObject} 
+              style={StyleSheet.absoluteFill} 
               onPress={() => setIsEditModalVisible(false)} 
             />
             <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border, borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 0, paddingBottom: Math.max(insets.bottom, 24) + 12 }]}>
@@ -533,7 +533,7 @@ export default function SessionDetailScreen() {
         {/* Session Rename Modal */}
         <Modal visible={showRenameModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
-            <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFillObject} onPress={() => setShowRenameModal(false)} />
+            <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={() => setShowRenameModal(false)} />
             <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.modalHandle} />
               <Text style={[styles.modalTitle, { color: colors.text }]}>Rename Session</Text>
@@ -562,7 +562,7 @@ export default function SessionDetailScreen() {
         {/* Move-to-day Modal */}
         <Modal visible={showMoveModal} transparent animationType="fade" onRequestClose={() => setShowMoveModal(false)}>
           <View style={styles.modalOverlay}>
-            <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFillObject} onPress={() => !moving && setShowMoveModal(false)} />
+            <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={() => !moving && setShowMoveModal(false)} />
             <View style={[styles.modalContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.modalHandle} />
               <Text style={[styles.modalTitle, { color: colors.text }]} numberOfLines={2}>

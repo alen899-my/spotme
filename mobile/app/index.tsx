@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Platform,
   StatusBar,
@@ -7,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,7 +36,9 @@ const C = {
 export default function LandingScreen() {
   const insets             = useSafeAreaInsets();
   const router             = useRouter();
+  const { width }          = useWindowDimensions();
   const [checking, setChecking] = useState(true);
+  const circleSize = Math.min(Math.max(width - 48, 260), 320);
 
   useEffect(() => {
     let mounted = true;
@@ -48,11 +52,17 @@ export default function LandingScreen() {
     return () => { mounted = false; };
   }, [router]);
 
-  if (checking) return <View style={{ flex: 1, backgroundColor: C.ink }} />;
+  if (checking) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="small" color={C.blue} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" />
 
       {/* ── BG photo */}
       <Image
@@ -65,7 +75,7 @@ export default function LandingScreen() {
       <LinearGradient
         colors={["rgba(2,13,14,0.25)", "rgba(2,13,14,0.60)", "rgba(2,13,14,0.97)"]}
         locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
 
       {/* Subtle blue tint on left edge — brand anchor */}
@@ -73,11 +83,11 @@ export default function LandingScreen() {
         colors={["rgba(37,150,190,0.22)", "transparent"]}
         start={{ x: 0, y: 0.3 }}
         end={{ x: 0.55, y: 1 }}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
 
       {/* ── Layout */}
-      <View style={[styles.layout, { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 24) + 8 }]}>
+      <View style={[StyleSheet.absoluteFill, styles.layout, { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 24) + 8 }]}>
 
         {/* ── CENTERED BRAND */}
         <View style={styles.brandSection}>
@@ -85,7 +95,7 @@ export default function LandingScreen() {
             colors={[C.blue, C.blueDark]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.brandCard}
+            style={[styles.brandCard, { width: circleSize, height: circleSize, borderRadius: circleSize / 2 }]}
           >
             <View style={styles.wordmark}>
               <Text style={styles.wmSpot}>spot</Text>
@@ -133,7 +143,7 @@ const styles = StyleSheet.create({
   },
 
   bgImage: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     width: "100%",
     height: "100%",
   },
@@ -155,9 +165,8 @@ const styles = StyleSheet.create({
   brandCard: {
     alignItems: "center",
     justifyContent: "center",
-    width: 320,
-    height: 320,
-    borderRadius: 160,
+    overflow: "hidden",
+    paddingHorizontal: 24,
     borderWidth: 1.5,
     borderColor: "rgba(37,150,190,0.3)",
     shadowColor: C.blue,

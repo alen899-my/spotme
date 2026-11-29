@@ -288,7 +288,7 @@ export default function DatePicker({
   loggedDates, restDayMap, showStatusMarkers,
 }: DatePickerProps) {
   const { colors, isDark } = useTheme();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
   const [showCal, setShowCal] = useState(false);
   const isNutrition = variant === 'nutrition';
   
@@ -515,8 +515,8 @@ export default function DatePicker({
 
   return backgroundImage ? (
     <View style={wrapperStyle}>
-      <AppImageBackground source={backgroundImage} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 0 }]} />
+      <AppImageBackground source={backgroundImage} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 0 }]} />
       <View style={{ zIndex: 1 }}>{content}</View>
     </View>
   ) : (

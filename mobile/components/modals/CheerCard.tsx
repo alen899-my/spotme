@@ -262,7 +262,7 @@ export default function CheerCard({ visible, tierName, xp, xpNeeded, onClose }: 
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     zIndex: 100,
     justifyContent: 'center',
     alignItems: 'center',
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
   },
   progressComplete: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     borderRadius: 5,
     backgroundColor: 'rgba(255,255,255,0.12)',
   },

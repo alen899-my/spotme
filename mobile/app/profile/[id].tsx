@@ -413,7 +413,7 @@ export default function PublicProfileScreen() {
                   const lStr = last ? toStr(last) : '';
 
                   const dayCount = Math.min(Math.max(user.current_streak + 2, 7), 60);
-                  const days = [];
+                  const days: { date: Date; ds: string; active: boolean; missed: boolean; isT: boolean; dow: number; isRest: boolean; restType: any }[] = [];
                   for (let i = dayCount - 1; i >= 0; i--) {
                     const d = new Date(today);
                     d.setDate(d.getDate() - i);

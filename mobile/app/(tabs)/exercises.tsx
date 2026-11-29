@@ -5,24 +5,18 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
-  ActivityIndicator,
   Modal,
   Dimensions,
 } from 'react-native';
-import AppImageBackground from '../../components/ui/AppImageBackground';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import OptimizedImage from '../../components/ui/OptimizedImage';
 import Body, { ExtendedBodyPart, Slug } from 'react-native-body-highlighter';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { FONTS } from '../../constants/theme';
-import { P } from '../../constants/homeTheme';
+import { P, scale, vs } from '../../constants/homeTheme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { API_URL } from '../../utils/api';
 import { getToken } from '../../utils/tokenStorage';
@@ -30,11 +24,7 @@ import ExerciseBrowser from '../../components/exercises/ExerciseBrowser';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const H_PADDING = 16;
-const CARD_GAP = 12;
-const CARD_WIDTH = (SCREEN_WIDTH - H_PADDING * 2 - CARD_GAP) / 2;
-const CARD_HEIGHT = CARD_WIDTH * 1.2;
-
-const HEADER_IMAGE = require('../../assets/home/firstscreenbg.png');
+const CATEGORIES_CACHE_KEY = 'spotme_exercise_categories_v1';
 
 const ACCENTS: Record<string, { gradient: [string, string]; glow: string }> = {
   back: { gradient: [P.ctaDeep, P.ctaDark], glow: 'rgba(247,203,22,0.18)' },
@@ -78,52 +68,6 @@ const formatLabel = (value?: string | null) =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 
-const SkeletonCard = ({ tall = true }: { tall?: boolean }) => (
-  <View style={[styles.card, styles.skeletonCard, { width: CARD_WIDTH, height: tall ? CARD_HEIGHT : CARD_WIDTH }]}>
-    <View style={styles.skeletonGlow} />
-  </View>
-);
-
-const CategoryCard = React.memo(({ item, onPress }: { item: any; onPress: () => void }) => {
-  const { colors, isDark } = useTheme();
-  const [imgError, setImgError] = useState(false);
-  const label = formatLabel(item.category);
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.9}
-      onPress={onPress}
-      style={[styles.card, styles.categoryCard, { width: CARD_WIDTH, height: CARD_HEIGHT }]}
-    >
-      <BlurView intensity={40} tint={isDark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, styles.cardRadius]} />
-      <LinearGradient
-        colors={['rgba(255,255,255,0.06)', 'transparent'] as [string, string]}
-        style={[StyleSheet.absoluteFill, styles.cardRadius]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.25, y: 0.5 }}
-        pointerEvents="none"
-      />
-      <View style={styles.imageContainer}>
-        {item.image_url && !imgError ? (
-          <OptimizedImage uri={item.image_url} style={styles.floatingImage} contentFit="contain" onError={() => setImgError(true)} />
-        ) : (
-          <Ionicons name="fitness-outline" size={48} color={colors.primary} />
-        )}
-      </View>
-
-      <View style={styles.cardFooter}>
-        <Text style={[styles.cardLabel, { color: colors.text }]}>{label}</Text>
-        <View style={styles.cardInfoRow}>
-          <Text style={[styles.cardCountText, { color: colors.textMuted }]}>{item.exercise_count || 0} exercises</Text>
-          <View style={[styles.categoryArrow, { backgroundColor: colors.primary }]}>
-            <Ionicons name="arrow-forward" size={12} color="#FFF" />
-          </View>
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-});
-
 export default function ExercisesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -142,13 +86,21 @@ export default function ExercisesScreen() {
   const [query, setQuery] = useState('');
 
   const fetchCategories = useCallback(async () => {
-    setLoadingCats(true);
     setCatError(false);
     try {
+      const cached = await AsyncStorage.getItem(CATEGORIES_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setCategories(parsed);
+          setLoadingCats(false);
+        }
+      }
       const res = await axios.get(`${API_URL}/exercises/categories`);
       setCategories(res.data);
+      AsyncStorage.setItem(CATEGORIES_CACHE_KEY, JSON.stringify(res.data)).catch(() => {});
     } catch {
-      setCatError(true);
+      if (categories.length === 0) setCatError(true);
     } finally {
       setLoadingCats(false);
     }
@@ -200,14 +152,19 @@ export default function ExercisesScreen() {
   const renderBodyExplorer = () => (
     <View style={styles.bodySection}>
       <View style={styles.bodySectionHeader}>
-        <View>
-          <Text style={[styles.bodySectionTitle, { color: colors.text }]}>Browse by body area</Text>
-          <Text style={[styles.bodySectionSub, { color: colors.textMuted }]}>Tap a muscle, see the mapped category, then jump into exercises.</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.bodySectionTitle, { color: colors.text }]}>Tap a muscle group</Text>
+          <Text style={[styles.bodySectionSub, { color: colors.textMuted }]}>Select any body area to open its exercises</Text>
         </View>
-        <View style={[styles.toggleTrack, { backgroundColor: isDark ? '#1A1A1A' : P.ctaDeep }]}>
+        <View style={[styles.toggleTrack, { backgroundColor: isDark ? '#1A1A1A' : '#E2E8F0' }]}>
           {(['front', 'back'] as const).map((side) => (
-            <TouchableOpacity key={side} onPress={() => setBodySide(side)} style={[styles.toggleBtn, bodySide === side && { backgroundColor: isDark ? colors.primary : P.sun }]} activeOpacity={0.85}>
-              <Text style={[styles.toggleTxt, { color: isDark ? colors.textMuted : '#A8DFF0' }, bodySide === side && { color: isDark ? '#FFFFFF' : P.ink }]}>
+            <TouchableOpacity
+              key={side}
+              onPress={() => setBodySide(side)}
+              style={[styles.toggleBtn, bodySide === side && { backgroundColor: colors.primary }]}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.toggleTxt, { color: isDark ? colors.textMuted : '#475569' }, bodySide === side && { color: '#FFFFFF' }]}>
                 {side.charAt(0).toUpperCase() + side.slice(1)}
               </Text>
             </TouchableOpacity>
@@ -215,11 +172,23 @@ export default function ExercisesScreen() {
         </View>
       </View>
 
-      <View style={styles.bodyExplorerCard}>
+      <View style={[styles.bodyExplorerCard, { backgroundColor: isDark ? colors.card : '#FFFFFF', borderColor: colors.border }]}>
         <View style={styles.bodyWrap} onStartShouldSetResponder={() => true}>
-          <Body data={highlightedBodyParts} gender={bodyGender} side={bodySide} scale={1.15} colors={['#F7CB1644', '#F7CB16AA', '#F7CB16']} defaultFill={isDark ? '#222222' : '#1a3a45'} defaultStroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.2)'} defaultStrokeWidth={0.5} onBodyPartPress={handleBodyPartPress} />
+          <Body
+            data={highlightedBodyParts}
+            gender={bodyGender}
+            side={bodySide}
+            scale={1.25}
+            colors={['#F7CB1644', '#F7CB16AA', '#F7CB16']}
+            defaultFill={isDark ? '#222222' : '#CBD5E1'}
+            defaultStroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.12)'}
+            defaultStrokeWidth={0.5}
+            onBodyPartPress={handleBodyPartPress}
+          />
         </View>
-        <Text style={[styles.bodyHint, { color: colors.textMuted }]}>Selected muscles glow yellow. Tap again on another area to open the linked exercise category.</Text>
+        <Text style={[styles.bodyHint, { color: colors.textMuted }]}>
+          Tap any highlighted region to browse matching exercises
+        </Text>
       </View>
     </View>
   );
@@ -233,80 +202,62 @@ export default function ExercisesScreen() {
           </View>
           <Text style={[styles.msgTitle, { color: isDark ? colors.text : P.ink }]}>Could not load categories</Text>
           <Text style={[styles.msgText, { color: isDark ? colors.textMuted : P.muted }]}>Please try again and we will pull the exercise library back in.</Text>
-          <TouchableOpacity onPress={fetchCategories} style={[styles.retryBtn, { backgroundColor: isDark ? colors.primary : P.cta }]}>
+          <TouchableOpacity onPress={fetchCategories} style={[styles.retryBtn, { backgroundColor: colors.primary }]}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : (
-        <View>
-          {renderBodyExplorer()}
-          <View style={styles.catGrid}>
-            {loadingCats ? (
-              [...Array(4)].map((_, i) => <SkeletonCard key={i} />)
-            ) : (
-              categories.map((item) => (
-                <CategoryCard key={item.category} item={item} onPress={() => handleCategoryPress(item.category)} />
-              ))
-            )}
-          </View>
-        </View>
+        renderBodyExplorer()
       )}
     </View>
   );
 
-  const title = viewMode === 'exercises' ? formatLabel(drilldownCategory) : 'Exercises';
-  const appHeaderTopPad = insets.top;
-  const appHeaderHeight = appHeaderTopPad + Math.round((SCREEN_WIDTH / 390) * 52);
-  const heroTopPadding = appHeaderHeight - appHeaderTopPad + 12;
-  const subtitle = !loadingCats ? `${categories.length} categories` : 'Loading your library';
+  const title = viewMode === 'exercises' ? (drilldownCategory ? formatLabel(drilldownCategory) : 'All Exercises') : 'Exercises';
+  const subtitle = viewMode === 'exercises'
+    ? 'Tap any exercise to view details'
+    : (!loadingCats && categories.length > 0 ? `${categories.length} muscle categories` : 'Interactive body explorer');
+
+  const renderCleanHeader = (showBack: boolean) => (
+    <View style={[styles.cleanHeader, { paddingTop: vs(12), borderBottomColor: colors.border, backgroundColor: colors.bg }]}>
+      <View style={styles.headerTitleRow}>
+        {showBack && (
+          <TouchableOpacity
+            onPress={handleBack}
+            style={[styles.backBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9', borderColor: colors.border }]}
+          >
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
+          </TouchableOpacity>
+        )}
+        <View style={styles.headerTextWrap}>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.headerSub, { color: colors.textMuted }]}>{subtitle}</Text>
+        </View>
+      </View>
+      {!showBack && (
+        <TouchableOpacity
+          onPress={() => { setDrilldownCategory(null); setViewMode('exercises'); }}
+          style={[styles.browseAllBtn, { backgroundColor: isDark ? 'rgba(37,150,190,0.16)' : '#E0F2FE' }]}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.browseAllText, { color: colors.primary }]}>Browse All</Text>
+          <Ionicons name="arrow-forward" size={13} color={colors.primary} />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       {viewMode === 'categories' && (
         <ScrollView contentContainerStyle={[styles.scrollContent, { flexGrow: 1, paddingBottom: Math.max(insets.bottom + 24, 64) }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <View>
-            <AppImageBackground source={HEADER_IMAGE} style={[styles.hero, { paddingTop: heroTopPadding }]} imageStyle={styles.heroImage}>
-              <View style={styles.heroOverlay} />
-              <View style={styles.header}>
-                <View style={styles.headerTitleRow}>
-                  <View style={styles.headerTextWrap}>
-                    <Text style={styles.headerTitle}>{title}</Text>
-                    <Text style={styles.headerSub}>{subtitle}</Text>
-                  </View>
-                </View>
-                <View style={styles.headerIcon}>
-                  <Ionicons name="fitness" size={24} color={P.ink} />
-                </View>
-              </View>
-            </AppImageBackground>
-          </View>
+          {renderCleanHeader(false)}
           {renderCategoryState()}
         </ScrollView>
       )}
 
       {viewMode === 'exercises' && (
         <View style={{ flex: 1 }}>
-          <View>
-            <AppImageBackground source={HEADER_IMAGE} style={[styles.hero, { paddingTop: heroTopPadding }]} imageStyle={styles.heroImage}>
-              <View style={styles.heroOverlay} />
-              <View style={styles.header}>
-                <View style={styles.headerTitleRow}>
-                  {viewMode === 'exercises' && (
-                    <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
-                      <Ionicons name="chevron-back" size={22} color={P.sun} />
-                    </TouchableOpacity>
-                  )}
-                  <View style={styles.headerTextWrap}>
-                    <Text style={styles.headerTitle}>{title}</Text>
-                    <Text style={styles.headerSub}>{subtitle}</Text>
-                  </View>
-                </View>
-                <View style={styles.headerIcon}>
-                  <Ionicons name="fitness" size={24} color={P.ink} />
-                </View>
-              </View>
-            </AppImageBackground>
-          </View>
+          {renderCleanHeader(true)}
           <ExerciseBrowser
             apiEndpoint="/exercises"
             variant="browse"
@@ -318,19 +269,24 @@ export default function ExercisesScreen() {
 
       <Modal visible={regionModalVisible} transparent animationType="fade" onRequestClose={() => setRegionModalVisible(false)}>
         <View style={styles.modalBackdrop}>
-          <TouchableOpacity activeOpacity={1} onPress={() => setRegionModalVisible(false)} style={StyleSheet.absoluteFillObject} />
-          <View style={[styles.modalCard, { backgroundColor: isDark ? colors.card : P.white, borderWidth: isDark ? 1 : 0, borderColor: isDark ? colors.border : 'transparent' }]}>
+          <TouchableOpacity activeOpacity={1} onPress={() => setRegionModalVisible(false)} style={StyleSheet.absoluteFill} />
+          <View style={[styles.modalCard, { backgroundColor: isDark ? colors.card : '#FFFFFF', borderWidth: 1, borderColor: colors.border }]}>
             <View style={[styles.modalHandle, { backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)' }]} />
-            <Text style={[styles.modalTitle, { color: isDark ? colors.text : P.ink }]}>{selectedRegion?.label || 'Muscle Group'}</Text>
-            <Text style={[styles.modalSub, { color: isDark ? colors.textMuted : P.muted }]}>Choose a mapped category to open its exercises.</Text>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>{selectedRegion?.label || 'Muscle Group'}</Text>
+            <Text style={[styles.modalSub, { color: colors.textMuted }]}>Choose a category to view exercises</Text>
             {modalCategories.map((item) => (
-              <TouchableOpacity key={item.key} style={[styles.modalCategoryBtn, { backgroundColor: isDark ? colors.inputBg : 'rgba(255,255,255,0.12)', borderColor: isDark ? colors.border : 'rgba(255,255,255,0.16)' }]} activeOpacity={0.86} onPress={() => handleCategoryPress(item.key)}>
+              <TouchableOpacity
+                key={item.key}
+                style={[styles.modalCategoryBtn, { backgroundColor: isDark ? colors.inputBg : '#F8FAFC', borderColor: colors.border }]}
+                activeOpacity={0.86}
+                onPress={() => handleCategoryPress(item.key)}
+              >
                 <View>
-                  <Text style={[styles.modalCategoryTitle, { color: isDark ? colors.text : P.white }]}>{item.label}</Text>
-                  <Text style={[styles.modalCategoryCount, { color: isDark ? colors.textMuted : P.sunLight }]}>{item.count !== null ? `${item.count} exercises` : 'Open category'}</Text>
+                  <Text style={[styles.modalCategoryTitle, { color: colors.text }]}>{item.label}</Text>
+                  <Text style={[styles.modalCategoryCount, { color: colors.textMuted }]}>{item.count !== null ? `${item.count} exercises` : 'Open category'}</Text>
                 </View>
-                <View style={styles.modalArrow}>
-                  <Ionicons name="arrow-forward" size={15} color={P.ink} />
+                <View style={[styles.modalArrow, { backgroundColor: colors.primary }]}>
+                  <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
                 </View>
               </TouchableOpacity>
             ))}
@@ -343,60 +299,51 @@ export default function ExercisesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  hero: { paddingHorizontal: H_PADDING, paddingTop: 10, paddingBottom: 28, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' },
-  heroImage: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,40,43,0.56)' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, zIndex: 2 },
-  headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  cleanHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: scale(16),
+    paddingBottom: vs(14),
+    borderBottomWidth: 1,
+    gap: 12,
+  },
+  headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   headerTextWrap: { flexShrink: 1 },
-  headerTitle: { fontFamily: FONTS.heading, fontSize: 30, color: P.white, letterSpacing: 0.4 },
-  headerSub: { fontFamily: FONTS.body, fontSize: 12, color: 'rgba(214,238,247,0.92)', marginTop: 2, textTransform: 'capitalize' },
-  headerIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: P.sun, alignItems: 'center', justifyContent: 'center', shadowColor: P.ctaDeep, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.18, shadowRadius: 14, elevation: 8 },
-  backBtn: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(247,203,22,0.35)' },
+  headerTitle: { fontFamily: FONTS.heading, fontSize: scale(32), letterSpacing: -1, lineHeight: scale(34) },
+  headerSub: { fontFamily: FONTS.body, fontSize: scale(12), marginTop: vs(2) },
+  backBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  browseAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  browseAllText: { fontFamily: FONTS.bodyBold, fontSize: 12 },
 
   bodySection: { marginBottom: 18 },
-  bodySectionHeader: { width: '100%', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
-  bodySectionTitle: { fontFamily: FONTS.heading, fontSize: 24, color: P.ink, letterSpacing: 0.3 },
-  bodySectionSub: { fontFamily: FONTS.body, fontSize: 12, color: P.muted, marginTop: 2, maxWidth: '100%', lineHeight: 18 },
-  toggleTrack: { flexDirection: 'row', backgroundColor: P.ctaDeep, borderRadius: 20, padding: 3, gap: 2, alignSelf: 'flex-start', maxWidth: '100%' },
+  bodySectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 },
+  bodySectionTitle: { fontFamily: FONTS.heading, fontSize: 22, letterSpacing: 0.2 },
+  bodySectionSub: { fontFamily: FONTS.body, fontSize: 12, marginTop: 2 },
+  toggleTrack: { flexDirection: 'row', borderRadius: 20, padding: 3, gap: 2 },
   toggleBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16 },
-  toggleTxt: { fontFamily: FONTS.bodyBold, fontSize: 12, color: '#A8DFF0' },
-  bodyExplorerCard: { paddingTop: 4 },
+  toggleTxt: { fontFamily: FONTS.bodyBold, fontSize: 12 },
+  bodyExplorerCard: { borderRadius: 20, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center' },
   bodyWrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-  bodyHint: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 18, color: P.muted, textAlign: 'center', opacity: 0.9 },
+  bodyHint: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 8 },
 
-  scrollContent: { paddingBottom: 40, flexGrow: 1 },
-  sectionContent: { paddingHorizontal: H_PADDING, paddingTop: 18 },
-  catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: CARD_GAP, justifyContent: 'space-between' },
+  scrollContent: { paddingBottom: 32, flexGrow: 1 },
+  sectionContent: { paddingHorizontal: H_PADDING, paddingTop: 12 },
 
-  card: { borderRadius: 20, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 4 },
-  cardRadius: { borderRadius: 20 },
-  skeletonCard: { backgroundColor: P.ctaLight, borderWidth: 1, borderColor: P.border },
-  skeletonGlow: { position: 'absolute', top: -20, right: -10, width: 110, height: 110, borderRadius: 55, backgroundColor: 'rgba(247,203,22,0.22)' },
-
-  categoryCard: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)' },
-  cardFooter: { paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'space-between' },
-  categoryArrow: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  imageContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
-  floatingImage: { width: '82%', height: '78%', opacity: 0.92 },
-  cardLabel: { fontFamily: FONTS.heading, fontSize: 20, letterSpacing: 0.3 },
-  cardInfoRow: { marginTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cardCountText: { fontFamily: FONTS.bodyBold, fontSize: 11, letterSpacing: 0.2 },
-
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(4,40,43,0.45)', justifyContent: 'center', paddingHorizontal: 22 },
-  modalCard: { backgroundColor: P.cta, borderRadius: 24, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  modalHandle: { alignSelf: 'center', width: 46, height: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.38)', marginBottom: 14 },
-  modalTitle: { fontFamily: FONTS.heading, fontSize: 28, color: P.sun, textAlign: 'center' },
-  modalSub: { fontFamily: FONTS.body, fontSize: 13, color: P.sunLight, textAlign: 'center', marginTop: 4, marginBottom: 16 },
-  modalCategoryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 14, paddingVertical: 14, marginBottom: 10 },
-  modalCategoryTitle: { fontFamily: FONTS.bodyBold, fontSize: 15, color: P.white },
-  modalCategoryCount: { fontFamily: FONTS.body, fontSize: 12, color: P.sunLight, marginTop: 3 },
-  modalArrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: P.sun },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', paddingHorizontal: 22 },
+  modalCard: { borderRadius: 24, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 },
+  modalHandle: { alignSelf: 'center', width: 46, height: 4, borderRadius: 999, marginBottom: 14 },
+  modalTitle: { fontFamily: FONTS.heading, fontSize: 26, textAlign: 'center' },
+  modalSub: { fontFamily: FONTS.body, fontSize: 13, textAlign: 'center', marginTop: 4, marginBottom: 16 },
+  modalCategoryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 14, marginBottom: 10 },
+  modalCategoryTitle: { fontFamily: FONTS.bodyBold, fontSize: 15 },
+  modalCategoryCount: { fontFamily: FONTS.body, fontSize: 12, marginTop: 2 },
+  modalArrow: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 
   centeredMsg: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 10 },
-  messageIconWrap: { width: 62, height: 62, borderRadius: 20, backgroundColor: P.sunLight, borderWidth: 1, borderColor: 'rgba(37,150,190,0.16)', alignItems: 'center', justifyContent: 'center' },
-  msgTitle: { fontFamily: FONTS.heading, fontSize: 24, color: P.ink, textAlign: 'center', letterSpacing: 0.3 },
-  msgText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: P.muted, textAlign: 'center', lineHeight: 20 },
-  retryBtn: { marginTop: 6, paddingHorizontal: 26, paddingVertical: 12, borderRadius: 14, backgroundColor: P.cta },
+  messageIconWrap: { width: 62, height: 62, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  msgTitle: { fontFamily: FONTS.heading, fontSize: 24, textAlign: 'center', letterSpacing: 0.3 },
+  msgText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  retryBtn: { marginTop: 6, paddingHorizontal: 26, paddingVertical: 12, borderRadius: 14 },
   retryText: { fontFamily: FONTS.bodyBold, fontSize: 14, color: P.white },
 });

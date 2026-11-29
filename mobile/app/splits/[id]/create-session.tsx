@@ -36,7 +36,7 @@ export default function CreateSessionScreen() {
   const timerLift = useTimerBarOffset();
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<any>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -73,10 +73,10 @@ export default function CreateSessionScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={styles.container}>
-          <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+          <View style={[styles.header, { paddingTop: 12 }]}>
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
               <Ionicons name="close" size={28} color={colors.text} />
             </TouchableOpacity>

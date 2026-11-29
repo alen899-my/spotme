@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   cardImage: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     width: "100%",
     height: "100%",
     borderRadius: scale(18),
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(18),
   },
   cardContent: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     alignItems: "center",
     justifyContent: "center",
     gap: vs(8),

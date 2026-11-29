@@ -6,10 +6,11 @@ import {
   TouchableOpacity,
   Image,
   Animated,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import OptimizedImage from '../ui/OptimizedImage';
-import { LinearGradient } from 'expo-linear-gradient';
+import { CATEGORY_IMAGES, EQUIPMENT_IMAGES } from '../home/RecommendationCard';
 import { FONTS } from '../../constants/theme';
 import { P } from '../../constants/homeTheme';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -130,8 +131,8 @@ function ExerciseCard({
 }: ExerciseCardProps) {
   const { colors, isDark } = useTheme();
   const { unitSystem } = useUnits();
+  const { width } = useWindowDimensions();
   const [imgError, setImgError] = useState(false);
-  const theme = accentFor(exercise.category);
 
   const staticUri = exercise.image_url || exercise.gif_url;
   const gifUri = exercise.gif_url;
@@ -315,84 +316,150 @@ function ExerciseCard({
     );
   }
 
-  const description = getExerciseDescription(exercise);
-  const tagItems = [exercise.target, exercise.equipment]
-    .filter(Boolean)
-    .map((value) => formatLabel(value));
+  const isCompact = width < 365;
+  const thumbWidth = Math.round(Math.min(Math.max(width * 0.26, 88), 116));
+  const thumbHeight = Math.round(thumbWidth * 1.08);
+  const catKey = exercise.category ? String(exercise.category).trim().toLowerCase() : '';
+  const equipKey = exercise.equipment ? String(exercise.equipment).trim().toLowerCase() : '';
+  const categoryImg = exercise.category_image_url || CATEGORY_IMAGES[catKey] || null;
+  const equipImg = exercise.equipment_image_url || EQUIPMENT_IMAGES[equipKey] || null;
+  const targetLabel = exercise.target ? formatLabel(exercise.target) : null;
+  const rawRating = exercise.avg_rating;
+  const ratingText =
+    rawRating !== undefined && rawRating !== null && Number(rawRating) > 0
+      ? Number(rawRating).toFixed(1)
+      : null;
 
   return (
     <TouchableOpacity
-      activeOpacity={0.86}
+      activeOpacity={0.84}
       onPress={() => onPress?.(exercise)}
       style={[
         styles.browseCard,
         {
-          backgroundColor: isDark ? colors.bg : P.cta,
-          borderWidth: isDark ? 1 : 0,
-          borderColor: isDark ? colors.border : 'transparent',
+          backgroundColor: isDark ? colors.card : '#FFFFFF',
+          borderColor: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)',
+          padding: isCompact ? 10 : 12,
         },
       ]}
     >
-      <View style={styles.browsePillRow}>
-        {exercise.category ? (
-          <View style={[styles.browseScorePill, { backgroundColor: isDark ? colors.inputBg : P.ctaDark, borderWidth: isDark ? 1 : 0, borderColor: isDark ? colors.border : 'transparent' }]}>
-            <Ionicons name="fitness-outline" size={11} color={P.sun} />
-            <Text style={[styles.browseScorePillText, { color: isDark ? colors.primary : '#D6EEF7' }]}>{formatLabel(exercise.category)}</Text>
-          </View>
-        ) : <View />}
-
-        {exercise.avg_rating !== undefined && exercise.avg_rating !== null && (
-          <View style={[styles.browseRatingPill, { backgroundColor: isDark ? colors.inputBg : P.ctaDark, borderWidth: isDark ? 1 : 0, borderColor: isDark ? colors.border : 'transparent' }]}>
-            <Ionicons name="star" size={11} color={P.sun} />
-            <Text style={[styles.browseRatingPillText, { color: P.sun }]}>{exercise.avg_rating}</Text>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.browseBodyRow}>
-        <View style={styles.browseTextBlock}>
-          <Text style={[styles.browseName, { color: isDark ? colors.text : P.white }]} numberOfLines={2}>
-            {exercise.name}
-          </Text>
-
-          {description ? (
-            <Text style={[styles.browseDescription, { color: isDark ? colors.textMuted : '#D6EEF7' }]} numberOfLines={2}>
-              {description}
-            </Text>
-          ) : null}
-
-          {tagItems.length > 0 ? (
-            <View style={styles.browseTagsRow}>
-              {tagItems.map((tag) => (
-                <View key={`${exercise.id}-${tag}`} style={[styles.browseTag, { backgroundColor: isDark ? colors.inputBg : P.ctaDark, borderWidth: isDark ? 1 : 0, borderColor: isDark ? colors.border : 'transparent' }]}>
-                  <Text style={[styles.browseTagText, { color: isDark ? colors.primary : '#D6EEF7' }]}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
-
+      <View
+        style={[
+          styles.browseImageWrap,
+          {
+            width: thumbWidth,
+            height: thumbHeight,
+            backgroundColor: isDark ? '#0A0E13' : '#F1F5F9',
+            borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+          },
+        ]}
+      >
         <CardMedia
           uri={staticUri}
           gifUri={gifUri}
           isFocused={isFocused}
-          style={styles.browseThumb}
-          fallbackStyle={styles.browseThumbPlaceholder}
-          fallbackIcon={
-            <>
-              <LinearGradient
-                colors={isDark ? ['#000000', '#000000'] : [P.ctaDark, P.ctaDeep]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFillObject}
-              />
-              <View style={[styles.browseThumbGlow, { backgroundColor: theme.glow }]} />
-              <Ionicons name="barbell-outline" size={40} color={P.sun} />
-            </>
-          }
+          style={styles.browseMedia}
+          fallbackStyle={styles.browseMediaFallback}
+          fallbackIcon={<Ionicons name="barbell-outline" size={30} color={colors.textMuted} />}
           error={imgError}
           onError={() => setImgError(true)}
         />
+      </View>
+
+      <View style={[styles.browseInfoCol, { minHeight: thumbHeight, paddingLeft: isCompact ? 10 : 12 }]}>
+        <View style={styles.browseTopMetaRow}>
+          <View style={styles.browseCatEquipWrap}>
+            {exercise.category ? (
+              <View
+                style={[
+                  styles.browseCatPill,
+                  { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9' },
+                ]}
+              >
+                {categoryImg ? (
+                  <OptimizedImage uri={categoryImg} style={styles.browseCatThumb} />
+                ) : (
+                  <Ionicons name="fitness-outline" size={12} color={colors.primary} />
+                )}
+                <Text
+                  style={[styles.browseCatPillText, { color: isDark ? '#FFFFFF' : '#1E293B' }]}
+                  numberOfLines={1}
+                >
+                  {String(exercise.category).toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
+
+            {exercise.equipment ? (
+              <View
+                style={[
+                  styles.browseEquipPill,
+                  { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC' },
+                ]}
+              >
+                {equipImg ? (
+                  <OptimizedImage uri={equipImg} style={styles.browseEquipThumb} />
+                ) : null}
+                <Text
+                  style={[styles.browseEquipPillText, { color: isDark ? colors.textMuted : '#64748B' }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {exercise.equipment}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          {ratingText && (
+            <View
+              style={[
+                styles.browseRatingPill,
+                { backgroundColor: isDark ? 'rgba(247,203,22,0.14)' : '#FEF3C7' },
+              ]}
+            >
+              <Ionicons name="star" size={10} color="#F59E0B" />
+              <Text style={styles.browseRatingPillText}>{ratingText}</Text>
+            </View>
+          )}
+        </View>
+
+        <Text
+          style={[
+            styles.browseName,
+            { color: isDark ? colors.text : '#0F172A', fontSize: isCompact ? 14 : 15, lineHeight: isCompact ? 18 : 19 },
+          ]}
+          numberOfLines={2}
+        >
+          {exercise.name}
+        </Text>
+
+        <View style={styles.browseBottomRow}>
+          {targetLabel ? (
+            <View
+              style={[
+                styles.browseTargetChip,
+                { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.browseTargetChipText,
+                  { color: isDark ? 'rgba(255,255,255,0.75)' : '#475569' },
+                ]}
+                numberOfLines={1}
+              >
+                {targetLabel}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+
+          <View style={[styles.browseArrowBtn, { backgroundColor: colors.primary }]}>
+            <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+          </View>
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -403,106 +470,137 @@ export default React.memo(ExerciseCard);
 const styles = StyleSheet.create({
   browseCard: {
     width: '100%',
-    borderRadius: 24,
-    padding: 18,
-    shadowColor: P.ctaDeep,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    elevation: 9,
-    overflow: 'hidden',
-  },
-  browsePillRow: {
+    borderRadius: 20,
+    borderWidth: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
+    padding: 12,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  browseScorePill: {
+  browseImageWrap: {
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  browseMedia: {
+    width: '100%',
+    height: '100%',
+  },
+  browseMediaFallback: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  browseInfoCol: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  browseTopMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  browseCatEquipWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    maxWidth: '72%',
+    rowGap: 4,
+    flex: 1,
+    minWidth: 0,
+    flexWrap: 'wrap',
   },
-  browseScorePillText: {
+  browseCatPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    flexShrink: 0,
+  },
+  browseCatThumb: {
+    width: 15,
+    height: 15,
+    borderRadius: 4,
+  },
+  browseCatPillText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 10,
+    fontSize: 9.5,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
+  },
+  browseEquipPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 7,
+    borderRadius: 8,
+    maxWidth: 110,
+    flexShrink: 1,
+  },
+  browseEquipThumb: {
+    width: 14,
+    height: 14,
+    borderRadius: 3,
+  },
+  browseEquipPillText: {
+    fontFamily: FONTS.body,
+    fontSize: 9.5,
   },
   browseRatingPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 8,
+    flexShrink: 0,
   },
   browseRatingPillText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: 11,
-  },
-  browseBodyRow: {
-    flexDirection: 'row',
-    gap: 14,
-  },
-  browseTextBlock: {
-    flex: 1,
+    fontSize: 10,
+    color: '#D97706',
   },
   browseName: {
     fontFamily: FONTS.heading,
-    fontSize: 20,
-    letterSpacing: -0.4,
-    lineHeight: 24,
-    marginBottom: 2,
+    fontSize: 15,
+    letterSpacing: -0.2,
+    lineHeight: 19,
   },
-  browseDescription: {
-    fontFamily: FONTS.body,
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 6,
-    color: '#D6EEF7',
-  },
-  browseTagsRow: {
+  browseBottomRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 10,
-  },
-  browseTag: {
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  browseTagText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 10,
-    letterSpacing: 0.3,
-    textTransform: 'capitalize',
-  },
-  browseThumb: {
-    width: 120,
-    height: 120,
-    borderRadius: 16,
-    resizeMode: 'cover',
-    flexShrink: 0,
-  },
-  browseThumbPlaceholder: {
-    overflow: 'hidden',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  browseThumbGlow: {
-    position: 'absolute',
-    top: -14,
-    right: -12,
-    width: 86,
-    height: 86,
-    borderRadius: 43,
+  browseTargetChip: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    flexShrink: 1,
+  },
+  browseTargetChipText: {
+    fontFamily: FONTS.bodySemiBold,
+    fontSize: 10.5,
+  },
+  browseArrowBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
   },
 
   addCard: {

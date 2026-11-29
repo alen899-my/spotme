@@ -711,7 +711,7 @@ export default function WaterTracker({ selectedDate, onLogChange }: Props) {
                 {totalWater > maxSafe && (
                   <Animated.View
                     style={[
-                      StyleSheet.absoluteFillObject,
+                      StyleSheet.absoluteFill,
                       {
                         backgroundColor: '#EF4444',
                         opacity: blinkAnim,
@@ -1114,7 +1114,7 @@ const s = StyleSheet.create({
   sliderHighlight: { fontFamily: FONTS.heading },
   sliderTrack: { height: 12, borderRadius: 999, position: 'relative', backgroundColor: 'rgba(255,255,255,0.16)' },
   sliderTrackGlow: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.05)',
   },

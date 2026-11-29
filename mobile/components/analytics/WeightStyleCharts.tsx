@@ -82,7 +82,7 @@ export function TrendChart({
   const accent = color || colors.primary;
   const [viewportW, setViewportW] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
 
   const vals = useMemo(() => data.map((d) => d.value).filter((v) => Number.isFinite(v)), [data]);
 

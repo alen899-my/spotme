@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
@@ -15,7 +15,20 @@ export function Card({ children, style }: { children: React.ReactNode; style?: a
 }
 export function CardHead({ title, subtitle, badge, right }: { icon?: string; iconColor?: string; title: string; subtitle?: string; badge?: string; right?: React.ReactNode }) {
   const { colors } = useAnalyticsTheme();
-  return <View style={s.cardHead}><View style={s.headRow}><Text style={[s.cardTitle, { color: colors.text }]}>{title}</Text>{!!badge && <Text style={[s.meta, { color: colors.textMuted }]}>{badge}</Text>}</View>{!!subtitle && <Text style={[s.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>}{!!right && <View style={s.toolbar}>{right}</View>}</View>;
+  return (
+    <View style={s.cardHead}>
+      <View style={s.headRow}>
+        <Text style={[s.cardTitle, { color: colors.text }]}>{title}</Text>
+        {!!badge && (
+          <View style={[s.badgePill, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+            <Text style={[s.meta, { color: colors.textMuted }]}>{badge}</Text>
+          </View>
+        )}
+      </View>
+      {!!subtitle && <Text style={[s.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>}
+      {!!right && <View style={s.toolbar}>{right}</View>}
+    </View>
+  );
 }
 export function RangeChips({ value, onChange }: { value: AnalyticsRange; onChange: (value: AnalyticsRange) => void }) {
   const { colors } = useAnalyticsTheme();
@@ -23,7 +36,7 @@ export function RangeChips({ value, onChange }: { value: AnalyticsRange; onChang
 }
 export function SectionNav({ sections, active, onJump }: { sections: { key: string; label: string; icon: string }[]; active: string; onJump: (key: string) => void }) {
   const { colors } = useAnalyticsTheme();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<any>(null);
   const positions = useRef<Record<string, number>>({});
   useEffect(() => { scroll.current?.scrollTo({ x: Math.max(0, (positions.current[active] || 0) - 16), animated: true }); }, [active]);
   return <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{sections.map(section => <TouchableOpacity key={section.key} onLayout={event => { positions.current[section.key] = event.nativeEvent.layout.x; }} accessibilityRole="tab" accessibilityState={{ selected: active === section.key }} onPress={() => onJump(section.key)} style={[s.tab, { borderBottomColor: active === section.key ? colors.text : 'transparent' }]}><Text style={[s.tabText, { color: active === section.key ? colors.text : colors.textMuted }]}>{section.label}</Text></TouchableOpacity>)}</ScrollView>;
@@ -71,9 +84,11 @@ export function WorkoutOverview({ kpis: k, days, onSection }: SummaryProps) {
   </>;
 }
 const s = StyleSheet.create({
-  card: { borderRadius: 22, borderWidth: 1, padding: 18, marginBottom: 16, overflow: 'hidden' },
-  cardHead: { marginBottom: 18, gap: 5 }, headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  cardTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 16, flexShrink: 1 }, meta: { fontFamily: FONTS.body, fontSize: 11 }, subtitle: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 18 },
+  card: { borderRadius: 20, borderWidth: 1, padding: 18, marginBottom: 14, overflow: 'hidden' },
+  cardHead: { marginBottom: 16, gap: 5 }, headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  cardTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 16, flexShrink: 1 },
+  badgePill: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
+  meta: { fontFamily: FONTS.bodySemiBold, fontSize: 11 }, subtitle: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 18 },
   toolbar: { marginTop: 8, alignSelf: 'flex-start', maxWidth: '100%' },
   range: { flexDirection: 'row', padding: 4, borderRadius: 14 }, rangeItem: { flex: 1, minHeight: 38, justifyContent: 'center', alignItems: 'center', borderRadius: 10 }, rangeText: { fontFamily: FONTS.bodySemiBold, fontSize: 12 },
   tabs: { gap: 24 }, tab: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 2 }, tabText: { fontFamily: FONTS.bodySemiBold, fontSize: 13 },
@@ -81,5 +96,5 @@ const s = StyleSheet.create({
   link: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }, activityTotal: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }, bigValue: { fontFamily: FONTS.bodySemiBold, fontSize: 36 },
   bars: { flexDirection: 'row', gap: 9, marginTop: 18 }, barColumn: { flex: 1, alignItems: 'center', gap: 9 }, barTrack: { height: 110, width: '100%', borderRadius: 15, overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'center' }, barFill: { width: '100%', borderRadius: 15 }, barCount: { position: 'absolute', top: 10, fontSize: 11, fontFamily: FONTS.bodySemiBold }, day: { fontSize: 10, fontFamily: FONTS.body },
   statRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, borderWidth: 1, minHeight: 78 }, statIcon: { width: 38, height: 38, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }, statValue: { fontFamily: FONTS.bodySemiBold, fontSize: 17 },
-  completion: { flexDirection: 'row', alignItems: 'center', gap: 18, flexWrap: 'wrap' }, ring: { width: 136, height: 136 }, ringCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' }, ringValue: { fontFamily: FONTS.bodySemiBold, fontSize: 27 }, completionStats: { flex: 1, minWidth: 100, gap: 15 }, legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }, dot: { width: 5, height: 5, borderRadius: 3 }, explore: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  completion: { flexDirection: 'row', alignItems: 'center', gap: 18, flexWrap: 'wrap' }, ring: { width: 136, height: 136 }, ringCenter: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }, ringValue: { fontFamily: FONTS.bodySemiBold, fontSize: 27 }, completionStats: { flex: 1, minWidth: 100, gap: 15 }, legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }, dot: { width: 5, height: 5, borderRadius: 3 }, explore: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

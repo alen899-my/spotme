@@ -145,7 +145,7 @@ export default function PhysiqueUploadModal({
         onRequestClose={onClose}
       >
         <View style={styles.backdrop}>
-          <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={onClose} />
+          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
           <View
             style={[
               styles.sheet,
@@ -283,7 +283,7 @@ export default function PhysiqueUploadModal({
       onRequestClose={handleClose}
     >
       <View style={styles.backdrop}>
-        <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={handleClose} />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={handleClose} />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     marginBottom: 14, position: 'relative', backgroundColor: '#000',
   },
   previewImage: { width: '100%', height: '100%' },
-  previewOverlay: { ...StyleSheet.absoluteFillObject },
+  previewOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,},
   previewBadge: {
     position: 'absolute', bottom: 12, left: 12,
     flexDirection: 'row', alignItems: 'center', gap: 6,

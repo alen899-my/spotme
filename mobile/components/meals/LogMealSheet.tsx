@@ -190,7 +190,7 @@ export default function LogMealSheet({
       <View style={styles.backdrop}>
         {/* Backdrop overlay tap to close */}
         <TouchableOpacity
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={handleClose}
         />
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   previewOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
   },
   removeImageBtn: {
     position: 'absolute',

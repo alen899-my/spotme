@@ -53,7 +53,7 @@ function WheelPicker({
   selected: number;
   onSelect: (v: number) => void;
 }) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
   const idx = items.indexOf(selected);
   const initIdx = idx >= 0 ? idx : 0;
   const isFirst = useRef(true);

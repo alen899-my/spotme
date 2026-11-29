@@ -93,26 +93,22 @@ Include ONLY the body parts clearly visible in the image. Use lowercase keys. Sc
 
 Return ONLY a valid JSON object. No markdown, no code fences, no text outside the JSON.
 {
-  "overall_score": 42,
-  "body_fat_estimate": "24-28%",
-  "muscle_symmetry": 55,
-  "posture_score": 48,
-  "strengths": ["Your shoulders have good width and roundness — lateral delts pop well from the front"],
+  "overall_score": 0,
+  "body_fat_estimate": "<estimated range like 15-18% or 'Not clearly visible'>",
+  "muscle_symmetry": 0,
+  "posture_score": 0,
+  "strengths": ["<specific visible strength from this photo>"],
   "improvements": [
-    "Your chest is flat, especially upper chest — I'd guess you focus on flat bench and neglect incline. Swap your first chest exercise to incline dumbbell press for 8 weeks.",
-    "Your waist looks soft with no ab definition visible. At your body fat level this is expected — focus on nutrition, not more core work.",
-    "High body fat (24-28%) is masking whatever muscle you have underneath. Cut 300-500 kcal/day and add 3 weekly LISS sessions."
+    "<specific visible area to improve and actionable fix>"
   ],
-  "coach_message": "You've built a solid foundation in your shoulders and arms — they show real commitment. But your chest is lagging noticeably and it throws off your whole silhouette. Fix that incline press and we'll balance this out in 12 weeks.",
+  "coach_message": "<2-3 direct sentences based strictly on what is visible in this photo>",
   "muscle_groups": {
-    "chest": 30,
-    "shoulders": 50,
-    "arms": 40
+    "<visible_muscle_lowercase>": 0
   }
 }`.trim();
 
   // 'physique_analysis' task: vision model required — scores muscle groups from body photo.
-  const aiResponse = await callAI(prompt, imageUrl, 'physique_analysis');
+  const aiResponse = await callAI(prompt, imageUrl, 'physique_analysis', { requireImage: true });
 
   const fencedMatch = aiResponse.match(/```(?:json)?\s*([\s\S]*?)```/);
   const bareMatch = aiResponse.match(/\{[\s\S]*\}/);

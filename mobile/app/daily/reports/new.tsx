@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, FlatList,
   TouchableOpacity, ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -70,12 +70,12 @@ export default function GenerateReportScreen() {
   const s = makeStyles(colors);
 
   return (
-    <View style={s.container}>
-      <View style={[s.header, { backgroundColor: isDark ? colors.bg : colors.primary, paddingTop: insets.top }]}>
-        <TouchableOpacity onPress={() => router.back()} style={[s.backBtn, { backgroundColor: isDark ? colors.inputBg : 'rgba(255,255,255,0.15)' }]}>
-          <Ionicons name="chevron-back" size={22} color={isDark ? colors.primary : '#FFF'} />
+    <SafeAreaView edges={['top', 'left', 'right']} style={s.container}>
+      <View style={[s.header, { backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border, paddingTop: 12, paddingBottom: 10 }]}>
+        <TouchableOpacity onPress={() => router.back()} style={[s.backBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9', borderWidth: 1, borderColor: colors.border }]}>
+          <Ionicons name="chevron-back" size={20} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: isDark ? colors.text : '#FFF' }]}>Generate Report</Text>
+        <Text style={[s.headerTitle, { color: colors.text }]}>Generate Report</Text>
         <View style={{ flex: 1 }} />
       </View>
 
@@ -85,9 +85,9 @@ export default function GenerateReportScreen() {
         </View>
       ) : workouts.length === 0 ? (
         <View style={s.center}>
-          <MaterialCommunityIcons name="check-circle-outline" size={64} color={colors.primary} />
-          <Text style={[s.emptyText, { color: colors.textMuted }]}>All caught up!</Text>
-          <Text style={[s.emptySub, { color: colors.textDim }]}>Every completed workout has been analyzed.</Text>
+          <MaterialCommunityIcons name="check-circle-outline" size={56} color={colors.primary} />
+          <Text style={[s.emptyText, { color: colors.text }]}>All caught up</Text>
+          <Text style={[s.emptySub, { color: colors.textMuted }]}>Every completed workout has a report.</Text>
         </View>
       ) : (
         <FlatList
@@ -97,7 +97,7 @@ export default function GenerateReportScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <Text style={[s.hint, { color: colors.textMuted }]}>
-              Select a workout to generate an AI analysis report
+              Select a completed workout to create its report
             </Text>
           }
           renderItem={({ item }) => {
@@ -107,45 +107,43 @@ export default function GenerateReportScreen() {
                 style={[s.card, { backgroundColor: colors.card, borderColor: colors.border, opacity: isGenerating ? 0.6 : 1 }]}
                 onPress={() => handleGenerate(item.id)}
                 disabled={isGenerating}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
               >
-                <View style={s.cardLeft}>
-                  <View style={[s.iconCircle, { backgroundColor: isDark ? 'rgba(37,150,190,0.12)' : 'rgba(37,150,190,0.1)' }]}>
-                    <MaterialCommunityIcons name="dumbbell" size={20} color={colors.primary} />
-                  </View>
-                  <View style={s.cardInfo}>
-                    <Text style={[s.cardTitle, { color: colors.text }]}>
-                      {item.title || `Workout ${item.workout_date}`}
-                    </Text>
-                    <Text style={[s.cardDate, { color: colors.textMuted }]}>
-                      {item.workout_date} &middot; {item.workout_time || ''}
-                    </Text>
+                <View style={s.cardInfo}>
+                  <Text style={[s.cardTitle, { color: colors.text }]}>
+                    {item.title || `Workout ${item.workout_date}`}
+                  </Text>
+                  <Text style={[s.cardDate, { color: colors.textMuted }]}>
+                    {item.workout_date}{item.workout_time ? ` • ${item.workout_time}` : ''}
+                  </Text>
+                  {(item.total_duration_seconds || item.total_volume) ? (
                     <View style={s.statsRow}>
                       {item.total_duration_seconds ? (
-                        <Text style={[s.stat, { color: colors.textDim }]}>
-                          {Math.round(item.total_duration_seconds / 60)} min
-                        </Text>
+                        <View style={[s.statChip, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC' }]}>
+                          <Text style={[s.stat, { color: colors.textMuted }]}>
+                            {Math.round(item.total_duration_seconds / 60)} min
+                          </Text>
+                        </View>
                       ) : null}
                       {item.total_volume ? (
-                        <Text style={[s.stat, { color: colors.textDim }]}>
-                          {formatWeightValue(Math.round(Number(item.total_volume)), unitSystem)} {weightUnit(unitSystem)}
-                        </Text>
+                        <View style={[s.statChip, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC' }]}>
+                          <Text style={[s.stat, { color: colors.textMuted }]}>
+                            {formatWeightValue(Math.round(Number(item.total_volume)), unitSystem)} {weightUnit(unitSystem)}
+                          </Text>
+                        </View>
                       ) : null}
                     </View>
-                  </View>
+                  ) : null}
                 </View>
                 <View style={[s.generateBtn, {
                   backgroundColor: isGenerating
-                    ? (isDark ? 'rgba(247,203,22,0.1)' : 'rgba(37,150,190,0.1)')
-                    : (isDark ? 'rgba(37,150,190,0.15)' : colors.primary)
+                    ? (isDark ? 'rgba(245,158,11,0.14)' : 'rgba(245,158,11,0.1)')
+                    : colors.primary
                 }]}>
                   {isGenerating ? (
-                    <ActivityIndicator size="small" color="#F7CB16" />
+                    <ActivityIndicator size="small" color="#F59E0B" />
                   ) : (
-                    <>
-                      <MaterialCommunityIcons name="robot-outline" size={16} color={isDark ? colors.primary : '#FFF'} />
-                      <Text style={[s.generateBtnText, { color: isDark ? colors.primary : '#FFF' }]}>Generate</Text>
-                    </>
+                    <Text style={s.generateBtnText}>Generate</Text>
                   )}
                 </View>
               </TouchableOpacity>
@@ -153,7 +151,7 @@ export default function GenerateReportScreen() {
           }}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -175,22 +173,17 @@ const makeStyles = (colors: any) => StyleSheet.create({
   list: { padding: 16, paddingBottom: 40 },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10,
+    borderRadius: 20, borderWidth: 1, padding: 16, marginBottom: 12,
   },
-  cardLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  iconCircle: {
-    width: 40, height: 40, borderRadius: 12,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  cardInfo: { flex: 1, gap: 1 },
-  cardTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 14 },
-  cardDate: { fontFamily: FONTS.body, fontSize: 11, marginTop: 1 },
-  statsRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  cardInfo: { flex: 1, gap: 3 },
+  cardTitle: { fontFamily: FONTS.bodyBold, fontSize: 15 },
+  cardDate: { fontFamily: FONTS.body, fontSize: 12 },
+  statsRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  statChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   stat: { fontFamily: FONTS.bodyBold, fontSize: 11 },
   generateBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 12, paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12,
+    justifyContent: 'center', alignItems: 'center',
   },
-  generateBtnText: { fontFamily: FONTS.bodyBold, fontSize: 12, letterSpacing: 0.3 },
+  generateBtnText: { fontFamily: FONTS.bodyBold, fontSize: 12, color: '#FFFFFF' },
 });

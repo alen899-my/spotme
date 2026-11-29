@@ -105,7 +105,6 @@ export default function WeightScale({
         activeOpacity={0.85}
         style={[styles.saveBtn, { backgroundColor: colors.primary }]}
       >
-        <Ionicons name={saving ? 'hourglass-outline' : 'checkmark-circle-outline'} size={scale(18)} color="#fff" />
         <Text style={styles.saveText}>{saving ? 'Saving...' : 'Save Weight'}</Text>
       </TouchableOpacity>
     </View>

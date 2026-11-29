@@ -305,7 +305,7 @@ export default function WorkoutReportScreen() {
   const [inputValue, setInputValue] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
   const successOpacity = useRef(new Animated.Value(0)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
   const progressBarWidth = progressAnim.interpolate({
@@ -519,28 +519,22 @@ export default function WorkoutReportScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* ── TOP HEADER (BankApplication style with SpotMe Theme) ── */}
-      <View style={[S.header, { paddingTop: insets.top + 8, backgroundColor: colors.card, borderBottomColor: cardBorder }]}>
+      {/* ── TOP HEADER ── */}
+      <View style={[S.header, { paddingTop: insets.top + 4, paddingBottom: 10, backgroundColor: colors.bg, borderBottomColor: cardBorder }]}>
         <TouchableOpacity
           onPress={() => router.back()}
-          style={[S.headerBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderColor: cardBorder }]}
+          style={[S.headerBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9', borderColor: cardBorder }]}
           activeOpacity={0.75}
         >
           <Ionicons name="chevron-back" size={20} color={colors.text} />
         </TouchableOpacity>
 
-        <View style={S.headerCenter}>
-          <View style={S.avatarWrap}>
-            <Image source={coachAvatarSource} style={S.headerAvatar} />
-            <View style={S.onlineDot} />
-          </View>
-          <View style={{ marginLeft: 10 }}>
-            <Text style={[S.headerName, { color: colors.text }]}>Coach Spotty</Text>
-            {isGenerating ? (
-              <Text style={[S.headerSub, { color: colors.textMuted }]}>Reviewing your session…</Text>
-            ) : (
-              <Text style={[S.headerSub, { color: '#10B981' }]}>Online</Text>
-            )}
+        <View style={[S.headerCenter, { justifyContent: 'center' }]}>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={[S.headerName, { color: colors.text }]}>Workout Report</Text>
+            <Text style={[S.headerSub, { color: isGenerating ? colors.primary : colors.textMuted }]}>
+              {isGenerating ? 'Generating analysis...' : (displayDate || 'Session Summary')}
+            </Text>
           </View>
         </View>
 
@@ -548,7 +542,7 @@ export default function WorkoutReportScreen() {
           {isDone && (
             <TouchableOpacity
               onPress={() => router.push(`/daily/view/${report?.daily_workout_id}`)}
-              style={[S.headerBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderColor: cardBorder }]}
+              style={[S.headerBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9', borderColor: cardBorder }]}
               activeOpacity={0.75}
             >
               <Ionicons name="open-outline" size={17} color={colors.primary} />
@@ -557,7 +551,7 @@ export default function WorkoutReportScreen() {
           <TouchableOpacity
             onPress={handleRegenerate}
             disabled={regenerating || isGenerating}
-            style={[S.headerBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderColor: cardBorder }]}
+            style={[S.headerBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9', borderColor: cardBorder }]}
             activeOpacity={0.75}
           >
             <Ionicons name="refresh" size={17} color={colors.textMuted} />
@@ -595,55 +589,25 @@ export default function WorkoutReportScreen() {
 
           {/* Generating Skeletons */}
           {isGenerating && (
-            <View style={{ gap: 14, marginVertical: 8 }}>
+            <View style={{ gap: 12, marginVertical: 8 }}>
               {[
                 [[75, 12], [100, 10], [90, 10], [60, 10]],
                 [[100, 10], [80, 10]],
                 [[60, 12], [100, 10], [85, 10]],
               ].map((lines, gi) => (
-                <View key={gi} style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={[S.coachBubble, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-                    {lines.map(([w, h], li) => (
-                      <SkeletonBlock key={li} isDark={isDark} width={`${w}%`} height={h} style={li > 0 ? { marginTop: 8 } : undefined} />
-                    ))}
-                  </View>
+                <View key={gi} style={[S.reportCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  {lines.map(([w, h], li) => (
+                    <SkeletonBlock key={li} isDark={isDark} width={`${w}%`} height={h} style={li > 0 ? { marginTop: 8 } : undefined} />
+                  ))}
                 </View>
               ))}
             </View>
           )}
 
-          {/* Date Divider */}
-          {displayDate ? (
-            <View style={S.dividerRow}>
-              <View style={[S.dividerLine, { backgroundColor: cardBorder }]} />
-              <View style={[S.dividerPill, { backgroundColor: colors.card, borderColor: cardBorder }]}>
-                <Ionicons name="barbell-outline" size={12} color={colors.textDim} style={{ marginRight: 4 }} />
-                <Text style={[S.dividerText, { color: colors.textDim }]}>{displayDate}</Text>
-              </View>
-              <View style={[S.dividerLine, { backgroundColor: cardBorder }]} />
-            </View>
-          ) : null}
-
-          {/* Welcome Message */}
-          {isDone && (
-            <View style={S.chatRow}>
-              <Image source={coachAvatarSource} style={S.coachAvatar} />
-              <View style={[S.coachBubble, { backgroundColor: tintBg(colors.primary), borderColor: tintBorder(colors.primary), borderLeftColor: colors.primary }]}>
-                <Text style={[S.bubbleText, { color: colors.text }]}>
-                  Your post-workout analysis is ready. Here's the full breakdown with fatigue metrics and recommendations for your next session.
-                </Text>
-              </View>
-            </View>
-          )}
-
           {/* ── STATS CARD ── */}
           {isDone && (
-            <View style={[S.statsCard, { backgroundColor: cardBg, borderColor: cardBorder, marginLeft: avatarIndent }]}>
-              <View style={S.statsCardHeader}>
-                <Ionicons name="pulse-outline" size={15} color={colors.primary} />
-                <Text style={[S.statsCardTitle, { color: colors.textMuted }]}>Session Summary Stats</Text>
-              </View>
+            <View style={[S.statsCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+              <Text style={[S.statsCardTitle, { color: colors.textMuted }]}>Session Stats</Text>
               <View style={S.statsRow}>
                 <StatPill icon="time-outline" iconColor={colors.primary} value={durationMin} label="Duration" colors={colors} />
                 <View style={[S.statsSep, { backgroundColor: cardBorder }]} />
@@ -656,177 +620,132 @@ export default function WorkoutReportScreen() {
 
           {/* ── FULL CONTENT SECTIONS ── */}
           {fullContent && isDone && (
-            <>
+            <View style={{ gap: 12 }}>
               {/* Profile Context */}
               {fullContent.profile_context ? (
-                <View style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={[S.coachBubble, { backgroundColor: tintBg('#8B5CF6'), borderColor: tintBorder('#8B5CF6'), borderLeftColor: '#8B5CF6' }]}>
-                    <View style={S.bubbleHeader}>
-                      <Ionicons name="person-circle-outline" size={14} color="#8B5CF6" />
-                      <Text style={[S.bubbleLabel, { color: '#8B5CF6' }]}>Goal & Profile Alignment</Text>
-                    </View>
-                    <Text style={[S.bubbleText, { color: colors.text, marginTop: 8 }]}>{fullContent.profile_context}</Text>
-                  </View>
+                <View style={[S.reportCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  <Text style={[S.cardEyebrow, { color: colors.primary }]}>Goal Alignment</Text>
+                  <Text style={[S.bubbleText, { color: colors.text }]}>{fullContent.profile_context}</Text>
                 </View>
               ) : null}
 
               {/* Workout Summary */}
               {fullContent.workout_summary ? (
-                <View style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={[S.coachBubble, { backgroundColor: cardBg, borderColor: cardBorder, borderLeftColor: colors.primary }]}>
-                    <View style={S.bubbleHeader}>
-                      <Ionicons name="clipboard-outline" size={14} color={colors.primary} />
-                      <Text style={[S.bubbleLabel, { color: colors.primary }]}>Coaching Overview</Text>
-                    </View>
-                    <Text style={[S.bubbleText, { color: colors.text, marginTop: 8 }]}>{fullContent.workout_summary}</Text>
-                  </View>
+                <View style={[S.reportCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  <Text style={[S.cardEyebrow, { color: colors.primary }]}>Summary</Text>
+                  <Text style={[S.bubbleText, { color: colors.text }]}>{fullContent.workout_summary}</Text>
                 </View>
               ) : null}
 
-              {/* In-depth Exercise Breakdown Accordion */}
+              {/* Exercise Breakdown Accordion */}
               {Array.isArray(fullContent.exercise_analyses) && fullContent.exercise_analyses.length > 0 && (
-                <View style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginLeft: 2 }}>
-                      <Ionicons name="fitness" size={14} color={colors.primary} />
-                      <Text style={[S.sectionTag, { color: colors.textMuted }]}>Deep Exercise Breakdown</Text>
-                    </View>
+                <View style={{ gap: 10 }}>
+                  <Text style={[S.sectionTag, { color: colors.textMuted, marginTop: 4, marginLeft: 4 }]}>Exercises</Text>
 
-                    {fullContent.exercise_analyses.map((ex: any, idx: number) => {
-                      const isExpanded = expandedExercises.has(ex.name);
-                      const isPositive = ex.verdict
-                        ? /good|strong|consistent|solid|great|excellent|pr/i.test(ex.verdict)
-                        : false;
-                      const verdictColor = isPositive ? '#10B981' : '#F59E0B';
+                  {fullContent.exercise_analyses.map((ex: any, idx: number) => {
+                    const isExpanded = expandedExercises.has(ex.name);
+                    const isPositive = ex.verdict
+                      ? /good|strong|consistent|solid|great|excellent|pr/i.test(ex.verdict)
+                      : false;
+                    const verdictColor = isPositive ? '#10B981' : '#F59E0B';
 
-                      return (
-                        <View
-                          key={idx}
-                          style={[
-                            S.accordionCard,
-                            idx > 0 && { marginTop: 10 },
-                            { backgroundColor: cardBg, borderColor: cardBorder },
-                          ]}
+                    return (
+                      <View
+                        key={idx}
+                        style={[
+                          S.accordionCard,
+                          { backgroundColor: cardBg, borderColor: cardBorder },
+                        ]}
+                      >
+                        <TouchableOpacity
+                          activeOpacity={0.75}
+                          onPress={() => toggleExercise(ex.name)}
+                          style={S.accordionHeader}
                         >
-                          {/* Accordion header */}
-                          <TouchableOpacity
-                            activeOpacity={0.75}
-                            onPress={() => toggleExercise(ex.name)}
-                            style={S.accordionHeader}
-                          >
-                            <View style={S.accordionTopRow}>
-                              {ex.image_url ? (
-                                <Image source={{ uri: ex.image_url }} style={S.accordionExerciseImg} />
-                              ) : (
-                                <View style={[S.accordionIconWrap, { backgroundColor: colors.primary + '18' }]}>
-                                  <MaterialCommunityIcons name="dumbbell" size={14} color={colors.primary} />
-                                </View>
-                              )}
-                              <Text style={[S.accordionName, { color: colors.text }]} numberOfLines={1}>
-                                {ex.name}
-                              </Text>
-                            </View>
-
-                            <View style={S.accordionBottomRow}>
-                              {ex.verdict ? (
-                                <View style={[S.verdictChip, { backgroundColor: verdictColor + '18' }]}>
-                                  <Text style={[S.verdictChipText, { color: verdictColor }]}>{ex.verdict}</Text>
-                                </View>
-                              ) : null}
-                              <View style={[S.chevronWrap, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' }]}>
-                                <Ionicons
-                                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                                  size={14}
-                                  color={colors.textDim}
-                                />
+                          <View style={S.accordionTopRow}>
+                            {ex.image_url ? (
+                              <Image source={{ uri: ex.image_url }} style={S.accordionExerciseImg} />
+                            ) : (
+                              <View style={[S.accordionIconWrap, { backgroundColor: colors.primary + '14' }]}>
+                                <MaterialCommunityIcons name="dumbbell" size={14} color={colors.primary} />
                               </View>
-                            </View>
-                          </TouchableOpacity>
+                            )}
+                            <Text style={[S.accordionName, { color: colors.text }]} numberOfLines={1}>
+                              {ex.name}
+                            </Text>
+                          </View>
 
-                          {/* Accordion body */}
-                          {isExpanded && (
-                            <View style={[S.accordionBody, { borderTopColor: cardBorder }]}>
-                              {ex.sets_detail ? (
-                                <View style={S.accordionSection}>
-                                  <View style={S.accordionSectionHeader}>
-                                    <Ionicons name="list-outline" size={12} color={colors.textDim} />
-                                    <Text style={[S.accordionSectionLabel, { color: colors.textMuted }]}>Sets Performed</Text>
-                                  </View>
-                                  <Text style={[S.accordionSectionText, { color: colors.textMuted }]}>{ex.sets_detail}</Text>
-                                </View>
-                              ) : null}
-                              {ex.analysis ? (
-                                <View style={[S.accordionSection, ex.sets_detail && S.accordionSectionSpaced, { backgroundColor: colors.primary + '0A', borderRadius: 10, padding: 10 }]}>
-                                  <View style={S.accordionSectionHeader}>
-                                    <Ionicons name="analytics-outline" size={12} color={colors.primary} />
-                                    <Text style={[S.accordionSectionLabel, { color: colors.primary }]}>Coach's Master Take</Text>
-                                  </View>
-                                  <Text style={[S.accordionSectionText, { color: colors.text }]}>{ex.analysis}</Text>
-                                </View>
-                              ) : null}
+                          <View style={S.accordionBottomRow}>
+                            {ex.verdict ? (
+                              <View style={[S.verdictChip, { backgroundColor: verdictColor + '16' }]}>
+                                <Text style={[S.verdictChipText, { color: verdictColor }]}>{ex.verdict}</Text>
+                              </View>
+                            ) : null}
+                            <View style={[S.chevronWrap, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' }]}>
+                              <Ionicons
+                                name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                                size={14}
+                                color={colors.textDim}
+                              />
                             </View>
-                          )}
-                        </View>
-                      );
-                    })}
-                  </View>
+                          </View>
+                        </TouchableOpacity>
+
+                        {isExpanded && (
+                          <View style={[S.accordionBody, { borderTopColor: cardBorder }]}>
+                            {ex.sets_detail ? (
+                              <View style={S.accordionSection}>
+                                <Text style={[S.accordionSectionLabel, { color: colors.textMuted }]}>Sets</Text>
+                                <Text style={[S.accordionSectionText, { color: colors.textMuted }]}>{ex.sets_detail}</Text>
+                              </View>
+                            ) : null}
+                            {ex.analysis ? (
+                              <View style={[S.accordionSection, ex.sets_detail && S.accordionSectionSpaced]}>
+                                <Text style={[S.accordionSectionLabel, { color: colors.primary }]}>Takeaway</Text>
+                                <Text style={[S.accordionSectionText, { color: colors.text }]}>{ex.analysis}</Text>
+                              </View>
+                            ) : null}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
                 </View>
               )}
 
               {/* Overall Assessment */}
               {fullContent.overall_assessment ? (
-                <View style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={[S.coachBubble, { backgroundColor: tintBg('#10B981'), borderColor: tintBorder('#10B981'), borderLeftColor: '#10B981' }]}>
-                    <View style={S.bubbleHeader}>
-                      <Ionicons name="trophy-outline" size={14} color="#10B981" />
-                      <Text style={[S.bubbleLabel, { color: '#10B981' }]}>Overall Evaluation</Text>
-                    </View>
-                    <Text style={[S.bubbleText, { color: colors.text, marginTop: 8 }]}>{fullContent.overall_assessment}</Text>
-                  </View>
+                <View style={[S.reportCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  <Text style={[S.cardEyebrow, { color: '#10B981' }]}>Evaluation</Text>
+                  <Text style={[S.bubbleText, { color: colors.text }]}>{fullContent.overall_assessment}</Text>
                 </View>
               ) : null}
 
               {/* Rest Analysis */}
               {fullContent.rest_analysis ? (
-                <View style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={[S.coachBubble, { backgroundColor: tintBg('#F59E0B'), borderColor: tintBorder('#F59E0B'), borderLeftColor: '#F59E0B' }]}>
-                    <View style={S.bubbleHeader}>
-                      <Ionicons name="timer-outline" size={14} color="#F59E0B" />
-                      <Text style={[S.bubbleLabel, { color: '#F59E0B' }]}>Rest & Recovery Patterns</Text>
-                    </View>
-                    <Text style={[S.bubbleText, { color: colors.text, marginTop: 8 }]}>{fullContent.rest_analysis}</Text>
-                  </View>
+                <View style={[S.reportCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  <Text style={[S.cardEyebrow, { color: '#F59E0B' }]}>Rest & Recovery</Text>
+                  <Text style={[S.bubbleText, { color: colors.text }]}>{fullContent.rest_analysis}</Text>
                 </View>
               ) : null}
 
               {/* Actionable Recommendations */}
               {Array.isArray(fullContent.recommendations) && fullContent.recommendations.length > 0 && (
-                <View style={S.chatRow}>
-                  <Image source={coachAvatarSource} style={S.coachAvatar} />
-                  <View style={[S.coachBubble, { backgroundColor: cardBg, borderColor: cardBorder, borderLeftColor: colors.primary }]}>
-                    <View style={S.bubbleHeader}>
-                      <Ionicons name="bulb-outline" size={14} color={colors.primary} />
-                      <Text style={[S.bubbleLabel, { color: colors.primary }]}>Key Directives for Next Session</Text>
-                    </View>
-                    <View style={{ gap: 8, marginTop: 10 }}>
-                      {fullContent.recommendations.map((rec: string, rIdx: number) => (
-                        <View key={rIdx} style={S.recRow}>
-                          <View style={[S.recNum, { backgroundColor: colors.primary }]}>
-                            <Text style={S.recNumText}>{rIdx + 1}</Text>
-                          </View>
-                          <Text style={[S.recText, { color: colors.text }]}>{rec}</Text>
+                <View style={[S.reportCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  <Text style={[S.cardEyebrow, { color: colors.primary }]}>Next Steps</Text>
+                  <View style={{ gap: 10 }}>
+                    {fullContent.recommendations.map((rec: string, rIdx: number) => (
+                      <View key={rIdx} style={S.recRow}>
+                        <View style={[S.recNum, { backgroundColor: colors.primary + '18' }]}>
+                          <Text style={[S.recNumText, { color: colors.primary }]}>{rIdx + 1}</Text>
                         </View>
-                      ))}
-                    </View>
+                        <Text style={[S.recText, { color: colors.text }]}>{rec}</Text>
+                      </View>
+                    ))}
                   </View>
                 </View>
               )}
-            </>
+            </View>
           )}
 
           {/* ── CONVERSATIONAL CHAT MESSAGES ── */}
@@ -891,9 +810,9 @@ export default function WorkoutReportScreen() {
 
           {/* Quick Prompt Suggestions */}
           {isDone && !sendingMessage && (
-            <View style={[S.quickSuggestionsWrap, { paddingLeft: avatarIndent }]}>
+            <View style={S.quickSuggestionsWrap}>
               <Text style={[S.quickSuggestionsTitle, { color: colors.textMuted }]}>
-                Ask Coach Spotty:
+                Follow-up questions
               </Text>
               <ScrollView
                 horizontal
@@ -944,7 +863,7 @@ export default function WorkoutReportScreen() {
           >
             <TextInput
               style={[S.inputField, { color: colors.text, fontSize: isSmall ? 13 : 13.5 }]}
-              placeholder="Ask Coach Spotty about your workout..."
+              placeholder="Ask a follow-up about your workout..."
               placeholderTextColor={colors.textMuted}
               value={inputValue}
               onChangeText={setInputValue}
@@ -974,10 +893,6 @@ export default function WorkoutReportScreen() {
               />
             </TouchableOpacity>
           </View>
-
-          <Text style={[S.disclaimerText, { color: colors.textDim }]}>
-            Coach Spotty gives tailored fitness guidance • Train safely
-          </Text>
         </View>
       </KeyboardAvoidingView>
 
@@ -1088,18 +1003,30 @@ const S = StyleSheet.create({
     padding: 12,
     flexShrink: 1,
   },
+  reportCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 18,
+    gap: 8,
+  },
+  cardEyebrow: {
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
   bubbleHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bubbleLabel: { fontFamily: FONTS.bodyBold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
   bubbleText: { fontFamily: FONTS.body, fontSize: 13.5, lineHeight: 20 },
-  sectionTag: { fontFamily: FONTS.bodyBold, fontSize: 11, letterSpacing: 0.3 },
+  sectionTag: { fontFamily: FONTS.bodyBold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
 
   // ── Stats card ──
   statsCard: {
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 14,
-    marginLeft: 40,
+    padding: 18,
     marginBottom: 12,
+    gap: 12,
   },
   statsCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
   statsCardTitle: { fontFamily: FONTS.bodyBold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },

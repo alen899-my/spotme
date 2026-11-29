@@ -363,7 +363,7 @@ export default function SplitsTab() {
                   : 'No one has shared their programs yet. Enable sharing in your settings to contribute!'}
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.3}
@@ -372,7 +372,7 @@ export default function SplitsTab() {
             <View style={{ paddingVertical: 20, alignItems: 'center' }}>
               <ActivityIndicator size="small" color={colors.primary} />
             </View>
-          ) : null
+          ) : undefined
         }
       />
     );

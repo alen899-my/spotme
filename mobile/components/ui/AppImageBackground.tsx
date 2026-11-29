@@ -44,7 +44,7 @@ function AppImageBackground({
       <Image
         source={source}
         style={[
-          StyleSheet.absoluteFillObject,
+          StyleSheet.absoluteFill,
           styles.image,
           borderRadiusStyle,
           imageStyle,

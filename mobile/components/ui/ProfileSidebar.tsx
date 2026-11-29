@@ -269,7 +269,7 @@ export default function ProfileSidebar({ visible, user, onClose }: ProfileSideba
       animationType="none"
       statusBarTranslucent
     >
-      <StatusBar translucent backgroundColor="transparent" barStyle={isDark ? "light-content" : "dark-content"} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       <View style={[StyleSheet.absoluteFill, { zIndex: 9999 }]} pointerEvents={visible ? "auto" : "none"}>
 
@@ -407,7 +407,7 @@ export default function ProfileSidebar({ visible, user, onClose }: ProfileSideba
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: "#000000",
   },
 
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   },
 
   gradientOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: "rgba(4,40,43,0.62)",
   },
 

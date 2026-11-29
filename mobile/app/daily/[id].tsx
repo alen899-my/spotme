@@ -1287,10 +1287,10 @@ export default function ActiveWorkoutScreen() {
   if (loading) return <ActiveWorkoutSkeleton />;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={styles.container}>
         {/* Header */}
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View style={[styles.header, { paddingTop: 12 }]}>
           <TouchableOpacity onPress={() => editing === 'true' ? router.back() : (workout?.status === 'completed' ? router.back() : setShowExitModal(true))}>
             <Ionicons name={editing === 'true' || workout?.status === 'completed' ? 'arrow-back' : 'close'} size={28} color={colors.text} />
           </TouchableOpacity>
@@ -1410,7 +1410,7 @@ export default function ActiveWorkoutScreen() {
                 <Text style={[styles.addExFooterText, { color: colors.text }]}>ADD EXTRA EXERCISE</Text>
               </TouchableOpacity>
             </View>
-          ) : null}
+          ) : undefined}
         />
       </View>
 

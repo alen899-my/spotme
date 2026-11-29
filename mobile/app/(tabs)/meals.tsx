@@ -427,7 +427,7 @@ export default function MealsScreen() {
   const [formMealsPerDay, setFormMealsPerDay] = useState(4);
   const [savingDietForm, setSavingDietForm] = useState(false);
 
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<any>(null);
   const foodSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -1504,7 +1504,7 @@ else if (activity.toLowerCase().includes('moderate')) mult = 1.55;
         ? 'Browse foods from the database'
         : 'Your personalized diet plan';
 
-  const tabScrollRef = useRef<ScrollView>(null);
+  const tabScrollRef = useRef<any>(null);
   const tabW = 90;
 
   useEffect(() => {
@@ -1608,9 +1608,9 @@ else if (activity.toLowerCase().includes('moderate')) mult = 1.55;
             showsVerticalScrollIndicator={false}
             onEndReached={handleLoadMoreMeals}
             onEndReachedThreshold={0.5}
-            ListFooterComponent={mealsLoadingMore ? <ActivityIndicator size="small" color="#2596BE" style={{ paddingVertical: 16 }} /> : null}
+            ListFooterComponent={mealsLoadingMore ? <ActivityIndicator size="small" color="#2596BE" style={{ paddingVertical: 16 }} /> : undefined}
             ListEmptyComponent={
-              uploading ? null : (
+              uploading ? undefined : (
                 <View style={styles.trackerItemWrap}>
                   <View style={styles.emptyContainer}>
                     <View style={[styles.emptyIconWrap, { backgroundColor: colors.card, borderColor: colors.border }]}>

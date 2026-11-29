@@ -188,9 +188,9 @@ export default function NewDailyWorkout() {
   if (loadingSplits) return <NewWorkoutSkeleton />;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={styles.container}>
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View style={[styles.header, { paddingTop: 8 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <Ionicons name="close" size={28} color={colors.text} />
           </TouchableOpacity>
@@ -198,23 +198,23 @@ export default function NewDailyWorkout() {
           <View style={{ width: 28 }} />
         </View>
 
-        {/* Date/Time Hero Card */}
-        <View style={[styles.heroCard, isDark && { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
-          <View style={styles.heroBadge}>
-            <Ionicons name="flash" size={14} color={isDark ? colors.primary : "#FFF"} />
-            <Text style={[styles.heroBadgeText, isDark && { color: colors.textMuted }]}>TODAY'S SESSION</Text>
-          </View>
-          <Text style={[styles.heroDate, isDark && { color: colors.text }]}>{dateStr}</Text>
-          <Text style={[styles.heroTime, isDark && { color: colors.textMuted }]}>{timeStr}</Text>
-        </View>
-
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: 140 + Math.max(insets.bottom, 12) }
+            { paddingBottom: 180 + Math.max(insets.bottom, 12) }
           ]}
         >
+          {/* Date/Time Hero Card */}
+          <View style={[styles.heroCard, isDark && { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
+            <View style={styles.heroBadge}>
+              <Ionicons name="flash" size={14} color={isDark ? colors.primary : "#FFF"} />
+              <Text style={[styles.heroBadgeText, isDark && { color: colors.textMuted }]}>TODAY'S SESSION</Text>
+            </View>
+            <Text style={[styles.heroDate, isDark && { color: colors.text }]}>{dateStr}</Text>
+            <Text style={[styles.heroTime, isDark && { color: colors.textMuted }]}>{timeStr}</Text>
+          </View>
+
           {!selectedSplit ? (
             <>
               {/* Step 1: Choose Split */}
@@ -243,16 +243,9 @@ export default function NewDailyWorkout() {
                       ]}
                       onPress={() => handleSelectSplit(split)}
                     >
-                      <View style={[styles.splitIcon, { backgroundColor: colors.inputBg }]}>
-                        <MaterialCommunityIcons
-                          name="dumbbell"
-                          size={20}
-                          color={colors.textMuted}
-                        />
-                      </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.splitName, { color: colors.text }]}>{split.name}</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                           <Text style={[styles.splitMeta, { color: colors.textMuted }]}>{split.session_count} sessions</Text>
                           {split.original_creator_name && (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
@@ -310,13 +303,6 @@ export default function NewDailyWorkout() {
                       ]}
                       onPress={() => setSelectedSession(session)}
                     >
-                      <View style={[styles.splitIcon, { backgroundColor: selectedSession?.id === session.id ? colors.primary : colors.inputBg }]}>
-                        <Ionicons
-                          name="calendar"
-                          size={18}
-                          color={selectedSession?.id === session.id ? '#FFF' : colors.textMuted}
-                        />
-                      </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.splitName, { color: colors.text }]}>{session.name}</Text>
                         <Text style={[styles.splitMeta, { color: colors.textMuted }]}>{session.exercise_count} exercises</Text>
@@ -336,8 +322,15 @@ export default function NewDailyWorkout() {
           style={[
             styles.bottomBar,
             {
-              backgroundColor: colors.bg,
-              paddingBottom: Math.max(insets.bottom, 12) + 12,
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: isDark ? 'rgba(0,0,0,0.92)' : 'rgba(245,247,250,0.94)',
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom, 12) + 8,
               gap: 8,
             }
           ]}
@@ -375,7 +368,7 @@ export default function NewDailyWorkout() {
         visible={showRestModal}
         transparent
         animationType="none"
-        onRequestClose={() => !loggingRest && setShowRestModal(false)}
+        onRequestClose={() => { if (!loggingRest) setShowRestModal(false); }}
       >
         <Pressable style={styles.modalOverlay} onPress={() => !loggingRest && setShowRestModal(false)}>
           <Pressable onPress={() => {}} style={[styles.modalSheet, { backgroundColor: colors.bg }]}>

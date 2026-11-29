@@ -6,11 +6,11 @@ import {
   StyleSheet,
   StyleProp,
   ViewStyle,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import OptimizedImage from "../ui/OptimizedImage";
 import { FONTS } from "../../constants/theme";
-import { scale, vs } from "../../constants/homeTheme";
 import { useTheme } from "../../contexts/ThemeContext";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -39,7 +39,7 @@ interface Props {
   onBrowsePress: () => void;
 }
 
-const CATEGORY_IMAGES: Record<string, string> = {
+export const CATEGORY_IMAGES: Record<string, string> = {
   shoulders: "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/categories/1782647072217_acps4o.webp",
   chest: "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/categories/1782646104558_hu52wq.webp",
   back: "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/categories/1782646338615_nwd8k.webp",
@@ -52,7 +52,7 @@ const CATEGORY_IMAGES: Record<string, string> = {
   neck: "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/categories/1782646919583_ynrt0m.webp",
 };
 
-const EQUIPMENT_IMAGES: Record<string, string> = {
+export const EQUIPMENT_IMAGES: Record<string, string> = {
   dumbbell: "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/equipment/1782649675185_mmda6v.webp",
   barbell: "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/equipment/1782649824280_z7s7jf.webp",
   "ez barbell": "https://pub-a5b499b8927a41d0aab85cb763ff97c7.r2.dev/spotme/equipment/1782649951943_u7sv0l.webp",
@@ -92,7 +92,7 @@ function EmptyCard({
       activeOpacity={0.82}
     >
       <View style={[styles.emptyLeftThumb, { backgroundColor: isDark ? "#0D1117" : "#F1F5F9" }]}>
-        <Ionicons name="barbell-outline" size={scale(34)} color={colors.primary} />
+        <Ionicons name="barbell-outline" size={32} color={colors.primary} />
       </View>
       <View style={styles.emptyRightContent}>
         <Text style={[styles.emptyTitle, { color: colors.text }]}>Explore Exercises</Text>
@@ -111,10 +111,15 @@ function EmptyCard({
 // ── Main Recommendation Card ──────────────────────────────────────────────────
 function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
   const { colors, isDark } = useTheme();
+  const { width } = useWindowDimensions();
 
   if (!rec) {
     return <EmptyCard onBrowsePress={onBrowsePress} isDark={isDark} colors={colors} />;
   }
+
+  const isCompact = width < 365;
+  const thumbWidth = Math.round(Math.min(Math.max(width * 0.26, 88), 118));
+  const thumbHeight = Math.round(thumbWidth * 1.08);
 
   const displayUri = rec.gif_url || rec.image_url;
   const rawRating = rec.rating;
@@ -126,7 +131,6 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
   const catKey = rec.category ? rec.category.trim().toLowerCase() : "";
   const equipKey = rec.equipment ? rec.equipment.trim().toLowerCase() : "";
 
-  // Category image resolution: API property or fallback lookup (covers shoulders, chest, etc.)
   const categoryImg = rec.category_image_url || CATEGORY_IMAGES[catKey] || null;
   const equipImg = rec.equipment_image_url || EQUIPMENT_IMAGES[equipKey] || null;
 
@@ -139,17 +143,20 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
         {
           backgroundColor: isDark ? colors.card : "#FFFFFF",
           borderColor: isDark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.06)",
+          padding: isCompact ? 10 : 12,
         },
         style,
       ]}
       onPress={onPress}
       activeOpacity={0.84}
     >
-      {/* ── LEFT: Large Responsive GIF/Image Container ─────────────────────── */}
+      {/* ── LEFT: Responsive GIF/Image Container ─────────────────────── */}
       <View
         style={[
           styles.imageWrap,
           {
+            width: thumbWidth,
+            height: thumbHeight,
             backgroundColor: isDark ? "#0A0E13" : "#F1F5F9",
             borderColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
           },
@@ -163,13 +170,13 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
           />
         ) : (
           <View style={styles.fallbackWrap}>
-            <Ionicons name="barbell-outline" size={scale(36)} color={colors.textMuted} />
+            <Ionicons name="barbell-outline" size={30} color={colors.textMuted} />
           </View>
         )}
       </View>
 
-      {/* ── RIGHT: Details Column matching Daily Workout Card Style ─────────── */}
-      <View style={styles.infoCol}>
+      {/* ── RIGHT: Details Column ────────────────────────────────────── */}
+      <View style={[styles.infoCol, { minHeight: thumbHeight, paddingLeft: isCompact ? 10 : 12 }]}>
         {/* Top Meta: Category Pill with image & Equipment Pill */}
         <View style={styles.topMetaRow}>
           <View style={styles.catEquipWrap}>
@@ -241,7 +248,7 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
                 },
               ]}
             >
-              <Ionicons name="star" size={scale(10)} color="#F59E0B" />
+              <Ionicons name="star" size={10} color="#F59E0B" />
               <Text style={styles.ratingText}>{ratingText}</Text>
             </View>
           )}
@@ -251,7 +258,7 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
         <Text
           style={[
             styles.exerciseName,
-            { color: isDark ? colors.text : "#0F172A" },
+            { color: isDark ? colors.text : "#0F172A", fontSize: isCompact ? 14 : 15, lineHeight: isCompact ? 18 : 19 },
           ]}
           numberOfLines={2}
         >
@@ -291,7 +298,7 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
             activeOpacity={0.8}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Ionicons name="arrow-forward" size={scale(14)} color="#FFFFFF" />
+            <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
@@ -302,28 +309,27 @@ function RecommendationCard({ rec, style, onPress, onBrowsePress }: Props) {
 // ── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   card: {
-    borderRadius: scale(22),
+    borderRadius: 20,
     borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: scale(11),
+    padding: 12,
     overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
-  // ── LEFT: Large Responsive GIF Container ─────────────────────────────────────
+  // ── LEFT: Responsive GIF Container ─────────────────────────────────────
   imageWrap: {
-    width: scale(118),
-    height: vs(128),
-    borderRadius: scale(16),
+    borderRadius: 14,
     overflow: "hidden",
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
+    flexShrink: 0,
   },
   gifImage: {
     width: "100%",
@@ -338,28 +344,27 @@ const styles = StyleSheet.create({
   // ── RIGHT: Details Column ───────────────────────────────────────────────────
   infoCol: {
     flex: 1,
-    height: vs(128),
-    paddingLeft: scale(12),
+    minWidth: 0,
     justifyContent: "space-between",
+    gap: 6,
   },
 
   topMetaRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: scale(6),
+    gap: 6,
   },
   catEquipWrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(5),
+    gap: 5,
     rowGap: 4,
     flex: 1,
     minWidth: 0,
     flexWrap: "wrap",
   },
 
-  // Matches daily workout log card catPill
   catPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -370,17 +375,16 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   catPillThumb: {
-    width: 16,
-    height: 16,
+    width: 15,
+    height: 15,
     borderRadius: 4,
   },
   catPillText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: scale(9.5),
-    letterSpacing: 0.5,
+    fontSize: 9.5,
+    letterSpacing: 0.4,
   },
 
-  // Matches daily workout log card equipPill
   equipPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -388,7 +392,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 7,
     borderRadius: 8,
-    maxWidth: scale(100),
+    maxWidth: 110,
     flexShrink: 1,
   },
   equipPillThumb: {
@@ -398,98 +402,98 @@ const styles = StyleSheet.create({
   },
   equipPillText: {
     fontFamily: FONTS.body,
-    fontSize: scale(9.5),
+    fontSize: 9.5,
   },
 
   ratingPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(3),
+    gap: 3,
     borderRadius: 8,
-    paddingHorizontal: scale(6),
-    paddingVertical: vs(3),
+    paddingHorizontal: 6,
+    paddingVertical: 3,
     flexShrink: 0,
   },
   ratingText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: scale(10),
+    fontSize: 10,
     color: "#D97706",
   },
 
   exerciseName: {
     fontFamily: FONTS.heading,
-    fontSize: scale(15),
+    fontSize: 15,
     letterSpacing: -0.2,
-    lineHeight: scale(19),
-    marginVertical: vs(2),
+    lineHeight: 19,
   },
 
   bottomRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: vs(2),
+    gap: 8,
   },
   targetChip: {
-    borderRadius: scale(8),
-    paddingHorizontal: scale(8),
-    paddingVertical: vs(3),
-    maxWidth: "80%",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    flexShrink: 1,
   },
   targetChipText: {
     fontFamily: FONTS.bodySemiBold,
-    fontSize: scale(10),
+    fontSize: 10.5,
   },
 
   arrowBtn: {
-    width: scale(28),
-    height: scale(28),
-    borderRadius: scale(14),
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
+    flexShrink: 0,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 4,
     elevation: 2,
   },
 
   // ── Empty State ─────────────────────────────────────────────────────────────
   emptyLeftThumb: {
-    width: scale(100),
-    height: vs(110),
-    borderRadius: scale(16),
+    width: 96,
+    height: 104,
+    borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
   },
   emptyRightContent: {
     flex: 1,
-    paddingLeft: scale(12),
+    paddingLeft: 12,
     justifyContent: "center",
-    gap: vs(6),
+    gap: 6,
   },
   emptyTitle: {
     fontFamily: FONTS.heading,
-    fontSize: scale(16),
+    fontSize: 16,
   },
   emptySub: {
     fontFamily: FONTS.body,
-    fontSize: scale(11),
-    lineHeight: scale(15),
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   browseBtnRow: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: scale(4),
-    paddingHorizontal: scale(10),
-    paddingVertical: vs(5),
-    borderRadius: scale(12),
-    marginTop: vs(2),
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    marginTop: 2,
   },
   browseBtnText: {
     fontFamily: FONTS.bodyBold,
-    fontSize: scale(11),
+    fontSize: 11,
   },
 });
 

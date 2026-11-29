@@ -87,7 +87,7 @@ function WorkoutAnalyticsContent() {
   const [refreshing, setRefreshing] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [activeSection, setActiveSection] = useState<string>('overview');
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<any>(null);
   const [volView, setVolView] = useState<'timeline' | 'fatigue'>('timeline');
   const [timeView, setTimeView] = useState<'curve' | 'bars'>('curve');
   // Progression explorer
@@ -256,7 +256,7 @@ function WorkoutAnalyticsContent() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 1000, alignSelf: 'center' }}>
-      <View style={[styles.header, { paddingTop: 14 }]}>
+      <View style={[styles.header, { paddingTop: 12 }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </TouchableOpacity>
@@ -280,7 +280,7 @@ function WorkoutAnalyticsContent() {
         </TouchableOpacity>
       </View>
 
-      <View style={{ paddingHorizontal: 20, paddingBottom: 14, gap: 5 }}>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 5 }}>
         <RangeChips value={range} onChange={setRange} />
         {hasData && <SectionNav sections={SECTIONS} active={activeSection} onJump={jumpTo} />}
       </View>
@@ -841,7 +841,7 @@ const styles = StyleSheet.create({
   sub: { fontFamily: FONTS.body, fontSize: 12, marginTop: 1 },
   refreshBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { paddingHorizontal: 20, paddingTop: 4 },
+  list: { paddingHorizontal: 16, paddingTop: 4 },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, marginBottom: 8 },
   rank: { width: 28, height: 28, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },

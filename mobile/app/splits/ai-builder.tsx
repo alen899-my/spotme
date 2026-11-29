@@ -23,80 +23,64 @@ import { useToast } from '../../contexts/ToastContext';
 import { API_URL } from '../../utils/api';
 import { getToken } from '../../utils/tokenStorage';
 import ExercisePreviewModal from '../../components/modals/ExercisePreviewModal';
+import OptimizedImage from '../../components/ui/OptimizedImage';
+import { CATEGORY_IMAGES, EQUIPMENT_IMAGES } from '../../components/home/RecommendationCard';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const coachAvatarSource = require('../../assets/coach/fit-cartoon-character-training.png');
 
 const DAYS_OPTIONS = [
-  { value: 3, label: '3 Days / Week', sub: 'Balanced & high recovery', icon: 'calendar-outline', color: '#10B981', bg: 'rgba(16,185,129,0.12)' },
-  { value: 4, label: '4 Days / Week', sub: 'Optimal Upper / Lower split', icon: 'barbell-outline', color: '#2596BE', bg: 'rgba(37,150,190,0.12)' },
-  { value: 5, label: '5 Days / Week', sub: 'PPL + Upper/Lower power', icon: 'flame-outline', color: '#F59E0B', bg: 'rgba(245,158,11,0.12)' },
-  { value: 6, label: '6 Days / Week', sub: 'High volume hypertrophy', icon: 'flash-outline', color: '#FF6B35', bg: 'rgba(255,107,53,0.12)' },
+  { value: 3, label: '3 Days / Week', sub: 'Balanced & high recovery' },
+  { value: 4, label: '4 Days / Week', sub: 'Upper / Lower split' },
+  { value: 5, label: '5 Days / Week', sub: 'PPL + Upper/Lower' },
+  { value: 6, label: '6 Days / Week', sub: 'High volume hypertrophy' },
 ];
 
 const SPLIT_STYLES = [
   {
     key: 'AI Choice',
-    label: 'AI Choice (Recommended)',
-    desc: 'Coach Spotty selects the scientifically proven split for your goal',
-    icon: 'sparkles-outline',
-    color: '#2596BE',
-    bg: 'rgba(37,150,190,0.12)',
+    label: 'Recommended Split',
+    desc: 'Tailored to your goal, schedule, and recovery',
   },
   {
     key: 'Push / Pull / Legs',
-    label: 'Push / Pull / Legs (PPL)',
-    desc: 'Chest, Shoulders & Tris • Back & Bis • Quads & Hamstrings',
-    icon: 'barbell-outline',
-    color: '#10B981',
-    bg: 'rgba(16,185,129,0.12)',
+    label: 'Push / Pull / Legs',
+    desc: 'Chest, Shoulders & Tris • Back & Bis • Legs',
   },
   {
     key: 'Upper / Lower',
-    label: 'Upper / Lower Split',
-    desc: 'High weekly frequency, optimal strength progression & recovery',
-    icon: 'layers-outline',
-    color: '#8B5CF6',
-    bg: 'rgba(139,92,246,0.12)',
+    label: 'Upper / Lower',
+    desc: 'Balanced frequency and strength progression',
   },
   {
     key: 'Arnold Split',
-    label: 'Arnold Golden Era Split',
-    desc: 'Chest & Back • Shoulders & Arms • Quads, Hamstrings & Calves',
-    icon: 'trophy-outline',
-    color: '#F59E0B',
-    bg: 'rgba(245,158,11,0.12)',
+    label: 'Arnold Split',
+    desc: 'Chest & Back • Shoulders & Arms • Legs',
   },
   {
     key: 'Full Body',
-    label: 'Full Body Stimulation',
-    desc: 'Total body muscular stimulus on every single training day',
-    icon: 'fitness-outline',
-    color: '#EC4899',
-    bg: 'rgba(236,72,153,0.12)',
+    label: 'Full Body',
+    desc: 'Total body training on every session',
   },
   {
     key: 'Bro Split',
-    label: 'Classic Bodypart Split',
-    desc: 'Deep isolation focusing on one primary muscle group per day',
-    icon: 'body-outline',
-    color: '#3B82F6',
-    bg: 'rgba(59,130,246,0.12)',
+    label: 'Bodypart Split',
+    desc: 'One primary muscle group per day',
   },
 ];
 
 const DURATION_OPTIONS = [
-  { value: '45 mins', label: '45 min', sub: 'Short & intense' },
-  { value: '60 mins', label: '60 min', sub: 'Recommended' },
+  { value: '45 mins', label: '45 min', sub: 'Short & focused' },
+  { value: '60 mins', label: '60 min', sub: 'Standard' },
   { value: '75 mins', label: '75 min', sub: 'High volume' },
   { value: '90 mins', label: '90 min', sub: 'Extended' },
 ];
 
 const SUGGESTED_CHIPS = [
-  '❄️ Winter Arc Bulk',
-  '💪 Arms & Upper Chest Priority',
-  '🛡️ Joint Friendly / No Deadlifts',
-  '⚡ Athletic Power & Explosiveness',
+  'Winter Arc Bulk',
+  'Arms & Upper Chest Focus',
+  'Joint Friendly / No Deadlifts',
+  'Athletic Power',
 ];
 
 interface ReplaceItem {
@@ -125,7 +109,7 @@ export default function AISplitBuilderScreen() {
 
   // Generation & Result State
   const [generating, setGenerating] = useState(false);
-  const [generatingLabel, setGeneratingLabel] = useState('Coach Spotty is Designing Your Split');
+  const [generatingLabel, setGeneratingLabel] = useState('Building Your Split');
   const [progressStep, setProgressStep] = useState(0);
   const [generatedSplit, setGeneratedSplit] = useState<any>(null);
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
@@ -185,7 +169,7 @@ export default function AISplitBuilderScreen() {
   // Initial Split Generation
   const handleGenerate = async () => {
     setGenerating(true);
-    setGeneratingLabel('Coach Spotty is Designing Your Split');
+    setGeneratingLabel('Building Your Split');
     setProgressStep(0);
     setGeneratedSplit(null);
     setReplaceList([]);
@@ -253,7 +237,7 @@ export default function AISplitBuilderScreen() {
 
     setRefining(true);
     setGenerating(true);
-    setGeneratingLabel('Refining & Substituting Exercises with AI...');
+    setGeneratingLabel('Updating Exercises');
     setProgressStep(0);
 
     try {
@@ -274,7 +258,7 @@ export default function AISplitBuilderScreen() {
       setGeneratedSplit(res.data);
       setReplaceList([]);
       setRefineNotes('');
-      showToast('Split revised with your adjustments! 🎉', 'success');
+      showToast('Split updated', 'success');
     } catch (err: any) {
       console.error('Refine split error:', err);
       showToast(err.response?.data?.error || 'Failed to refine workout split. Please try again.', 'error');
@@ -299,7 +283,7 @@ export default function AISplitBuilderScreen() {
         }
       );
 
-      showToast('Program created successfully! 🎉', 'success');
+      showToast('Program saved', 'success');
       router.replace(`/splits/${res.data.id}` as any);
     } catch (err: any) {
       console.error('Save split error:', err);
@@ -333,11 +317,9 @@ export default function AISplitBuilderScreen() {
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>AI Split Builder</Text>
-            </View>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Split Builder</Text>
             <Text style={[styles.headerSub, { color: colors.textMuted }]}>
-              Personalized progressive overload routine
+              Personalized training program
             </Text>
           </View>
 
@@ -362,10 +344,10 @@ export default function AISplitBuilderScreen() {
             {/* Progress Steps */}
             <View style={styles.stepsWrap}>
               {[
-                'Analyzing your fitness goal and recovery capacity...',
-                'Structuring optimal training frequency and day splits...',
-                'Querying SpotMe 1,300+ verified exercise library...',
-                'Dialing in progressive overload sets and rep ranges...',
+                'Reviewing your goal and recovery profile',
+                'Structuring weekly training days',
+                'Selecting exercises from library',
+                'Setting sets, reps, and rest times',
               ].map((stepText, idx) => {
                 const isDone = progressStep > idx;
                 const isCurrent = progressStep === idx;
@@ -491,81 +473,110 @@ export default function AISplitBuilderScreen() {
                 </View>
 
                 {/* Exercises List */}
-                <View style={{ gap: 10, marginTop: 12 }}>
+                <View style={{ gap: 12, marginTop: 12 }}>
                   {generatedSplit.sessions[selectedDayIdx].exercises.map((ex: any, exIdx: number) => {
                     const isMarked = isExerciseMarkedForReplace(selectedDayIdx, exIdx);
+                    const catKey = ex.category ? String(ex.category).trim().toLowerCase() : '';
+                    const equipKey = ex.equipment ? String(ex.equipment).trim().toLowerCase() : '';
+                    const categoryImg = ex.category_image_url || CATEGORY_IMAGES[catKey] || null;
+                    const equipImg = ex.equipment_image_url || EQUIPMENT_IMAGES[equipKey] || null;
+                    const thumbUri = ex.gif_url || ex.image_url;
+
                     return (
-                      <View
+                      <TouchableOpacity
                         key={exIdx}
+                        activeOpacity={0.84}
+                        onPress={() => setPreviewExercise(ex)}
                         style={[
                           styles.exerciseCard,
                           {
-                            backgroundColor: isMarked ? (isDark ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.06)') : cardBg,
+                            backgroundColor: isMarked ? (isDark ? 'rgba(239,68,68,0.10)' : 'rgba(239,68,68,0.05)') : cardBg,
                             borderColor: isMarked ? '#EF4444' : cardBorder,
                           },
                         ]}
                       >
-                        {/* Tap exercise body to open preview modal */}
-                        <TouchableOpacity
-                          activeOpacity={0.75}
-                          onPress={() => setPreviewExercise(ex)}
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                        {/* Left Thumbnail matching Exercises to Try */}
+                        <View
+                          style={[
+                            styles.exThumbWrap,
+                            {
+                              backgroundColor: isDark ? '#0A0E13' : '#F1F5F9',
+                              borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                            },
+                          ]}
                         >
-                          {ex.image_url ? (
-                            <Image source={{ uri: ex.image_url }} style={styles.exerciseThumb} />
+                          {thumbUri ? (
+                            <OptimizedImage uri={thumbUri} style={styles.exThumbImg} contentFit="contain" />
                           ) : (
-                            <View style={[styles.exerciseThumbPlaceholder, { backgroundColor: isDark ? '#141E24' : '#E2E8F0' }]}>
-                              <Ionicons name="barbell-outline" size={24} color={colors.textDim} />
-                            </View>
+                            <Ionicons name="barbell-outline" size={28} color={colors.textDim} />
                           )}
+                        </View>
 
-                          <View style={{ flex: 1, gap: 4 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                              <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>
-                                {ex.name}
-                              </Text>
-                              <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
-                            </View>
-
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <View style={[styles.exTag, { backgroundColor: colors.primary + '18' }]}>
-                                <Text style={[styles.exTagText, { color: colors.primary }]}>{ex.target}</Text>
-                              </View>
-                              <View style={[styles.exTag, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' }]}>
-                                <Text style={[styles.exTagText, { color: colors.textMuted }]}>{ex.equipment}</Text>
-                              </View>
-                              {isMarked && (
-                                <View style={[styles.exTag, { backgroundColor: '#EF444422' }]}>
-                                  <Text style={[styles.exTagText, { color: '#EF4444' }]}>Replace 🔄</Text>
+                        {/* Right Details */}
+                        <View style={styles.exInfoCol}>
+                          <View style={styles.exTopRow}>
+                            <View style={styles.exPillsWrap}>
+                              {ex.target ? (
+                                <View style={[styles.exTag, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9' }]}>
+                                  {categoryImg ? (
+                                    <OptimizedImage uri={categoryImg} style={styles.exPillThumb} />
+                                  ) : null}
+                                  <Text style={[styles.exTagText, { color: colors.text }]} numberOfLines={1}>
+                                    {ex.target}
+                                  </Text>
                                 </View>
-                              )}
+                              ) : null}
+                              {ex.equipment ? (
+                                <View style={[styles.exTag, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC' }]}>
+                                  {equipImg ? (
+                                    <OptimizedImage uri={equipImg} style={styles.exPillThumb} />
+                                  ) : null}
+                                  <Text style={[styles.exTagText, { color: colors.textMuted }]} numberOfLines={1}>
+                                    {ex.equipment}
+                                  </Text>
+                                </View>
+                              ) : null}
                             </View>
 
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-                              <Text style={[styles.setsRepsText, { color: colors.text }]}>
-                                {ex.sets} sets × {ex.reps} reps
-                              </Text>
-                              <Text style={[styles.restTimeText, { color: colors.textMuted }]}>
-                                ⏱️ {ex.rest_time} rest
-                              </Text>
-                            </View>
+                            <TouchableOpacity
+                              activeOpacity={0.7}
+                              onPress={() => toggleReplaceExercise(selectedDayIdx, exIdx, ex)}
+                              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                              style={styles.replaceCheckboxWrap}
+                            >
+                              <Ionicons
+                                name={isMarked ? 'checkbox' : 'square-outline'}
+                                size={22}
+                                color={isMarked ? '#EF4444' : colors.textDim}
+                              />
+                            </TouchableOpacity>
                           </View>
-                        </TouchableOpacity>
 
-                        {/* Replace Checkbox Button */}
-                        <TouchableOpacity
-                          activeOpacity={0.7}
-                          onPress={() => toggleReplaceExercise(selectedDayIdx, exIdx, ex)}
-                          style={styles.replaceCheckboxWrap}
-                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                          <Ionicons
-                            name={isMarked ? 'checkbox' : 'square-outline'}
-                            size={24}
-                            color={isMarked ? '#EF4444' : colors.textDim}
-                          />
-                        </TouchableOpacity>
-                      </View>
+                          <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={2}>
+                            {ex.name}
+                          </Text>
+
+                          <View style={styles.exBottomRow}>
+                            <View style={[styles.exStatChip, { backgroundColor: colors.primary + '16' }]}>
+                              <Text style={[styles.exStatText, { color: colors.primary }]}>
+                                {ex.sets} × {ex.reps}
+                              </Text>
+                            </View>
+                            {ex.rest_time ? (
+                              <View style={[styles.exStatChip, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+                                <Text style={[styles.exStatText, { color: colors.textMuted }]}>
+                                  {ex.rest_time} rest
+                                </Text>
+                              </View>
+                            ) : null}
+                            {isMarked && (
+                              <View style={[styles.exStatChip, { backgroundColor: 'rgba(239,68,68,0.14)' }]}>
+                                <Text style={[styles.exStatText, { color: '#EF4444' }]}>Replace</Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                      </TouchableOpacity>
                     );
                   })}
                 </View>
@@ -580,12 +591,12 @@ export default function AISplitBuilderScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.retryCardTitle, { color: colors.text }]}>
-                    Customize & Retry with AI
+                    Adjust Exercises
                   </Text>
                   <Text style={[styles.retryCardSub, { color: colors.textMuted }]}>
                     {replaceList.length > 0
                       ? `${replaceList.length} exercise(s) marked for replacement`
-                      : 'Check exercises to replace or type adjustments below'}
+                      : 'Check exercises above to swap or add notes below'}
                   </Text>
                 </View>
               </View>
@@ -665,19 +676,15 @@ export default function AISplitBuilderScreen() {
           >
             {/* User Profile Sync Card */}
             <View style={[styles.profileSyncCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-              <View style={[styles.profileSyncAvatar, { backgroundColor: colors.primary + '18' }]}>
-                <Ionicons name="person" size={22} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[styles.profileSyncName, { color: colors.text }]}>Synced for {userName}</Text>
-                  <Ionicons name="checkmark-circle" size={15} color="#10B981" />
+              <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={[styles.profileSyncName, { color: colors.text }]}>{userName}</Text>
+                  <View style={[styles.syncBadge, { backgroundColor: isDark ? 'rgba(16,185,129,0.14)' : '#E6F0E8' }]}>
+                    <Text style={[styles.syncBadgeText, { color: '#10B981' }]}>Profile Synced</Text>
+                  </View>
                 </View>
                 <Text style={[styles.profileSyncDetail, { color: colors.textMuted }]}>
                   Goal: <Text style={{ fontFamily: FONTS.bodyBold, color: colors.text }}>{userGoal}</Text> • Level: {userLevel}
-                </Text>
-                <Text style={[styles.profileSyncNote, { color: colors.primary }]}>
-                  Equipment & focus areas automatically optimized by AI
                 </Text>
               </View>
             </View>
@@ -699,23 +706,18 @@ export default function AISplitBuilderScreen() {
                     style={[
                       styles.dayCard,
                       {
-                        borderColor: isSelected ? opt.color : cardBorder,
-                        backgroundColor: isSelected ? opt.bg : cardBg,
+                        borderColor: isSelected ? colors.primary : cardBorder,
+                        backgroundColor: isSelected ? (isDark ? 'rgba(37,150,190,0.12)' : 'rgba(37,150,190,0.06)') : cardBg,
                       },
                     ]}
                   >
-                    <View style={[styles.dayIconWrap, { backgroundColor: isSelected ? opt.bg : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)') }]}>
-                      <Ionicons name={opt.icon as any} size={22} color={isSelected ? opt.color : colors.textMuted} />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                      <Text style={[styles.dayCardLabel, { color: isSelected ? colors.primary : colors.text }]}>
+                        {opt.label}
+                      </Text>
+                      {isSelected && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
                     </View>
-                    <Text style={[styles.dayCardLabel, { color: isSelected ? colors.text : colors.textMuted }]}>
-                      {opt.label}
-                    </Text>
-                    <Text style={[styles.dayCardSub, { color: colors.textDim }]}>{opt.sub}</Text>
-                    {isSelected && (
-                      <View style={styles.selectedCheckBadge}>
-                        <Ionicons name="checkmark-circle" size={17} color={opt.color} />
-                      </View>
-                    )}
+                    <Text style={[styles.dayCardSub, { color: colors.textMuted }]}>{opt.sub}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -723,7 +725,7 @@ export default function AISplitBuilderScreen() {
 
             {/* Section 2: Split Style */}
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>SPLIT STYLE PREFERENCE</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>SPLIT STYLE</Text>
               <View style={[styles.sectionLine, { backgroundColor: cardBorder }]} />
             </View>
 
@@ -738,22 +740,19 @@ export default function AISplitBuilderScreen() {
                     style={[
                       styles.styleCard,
                       {
-                        borderColor: isSelected ? style.color : cardBorder,
-                        backgroundColor: isSelected ? style.bg : cardBg,
+                        borderColor: isSelected ? colors.primary : cardBorder,
+                        backgroundColor: isSelected ? (isDark ? 'rgba(37,150,190,0.12)' : 'rgba(37,150,190,0.06)') : cardBg,
                       },
                     ]}
                   >
-                    <View style={[styles.styleIconWrap, { backgroundColor: isSelected ? style.bg : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)') }]}>
-                      <Ionicons name={style.icon as any} size={24} color={isSelected ? style.color : colors.textMuted} />
-                    </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.styleCardLabel, { color: isSelected ? colors.text : colors.textMuted }]}>
+                      <Text style={[styles.styleCardLabel, { color: isSelected ? colors.text : colors.text }]}>
                         {style.label}
                       </Text>
-                      <Text style={[styles.styleCardDesc, { color: colors.textDim }]}>{style.desc}</Text>
+                      <Text style={[styles.styleCardDesc, { color: colors.textMuted }]}>{style.desc}</Text>
                     </View>
                     {isSelected ? (
-                      <View style={[styles.styleCheckBadge, { backgroundColor: style.color }]}>
+                      <View style={[styles.styleCheckBadge, { backgroundColor: colors.primary }]}>
                         <Ionicons name="checkmark" size={14} color="#FFF" />
                       </View>
                     ) : (
@@ -857,8 +856,7 @@ export default function AISplitBuilderScreen() {
               onPress={handleGenerate}
               style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: 8 }]}
             >
-              <Ionicons name="sparkles" size={18} color="#FFF" />
-              <Text style={styles.primaryBtnText}>Build My Split with AI</Text>
+              <Text style={styles.primaryBtnText}>Build Split</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -1105,25 +1103,84 @@ const styles = StyleSheet.create({
   replaceHintText: { fontFamily: FONTS.body, fontSize: 11 },
   targetMusclesText: { fontFamily: FONTS.bodyBold, fontSize: 11.5 },
 
+  syncBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  syncBadgeText: {
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10.5,
+  },
   exerciseCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     padding: 12,
     gap: 12,
   },
-  exerciseThumb: { width: 58, height: 58, borderRadius: 12 },
-  exerciseThumbPlaceholder: {
-    width: 58, height: 58, borderRadius: 12,
-    justifyContent: 'center', alignItems: 'center',
+  exThumbWrap: {
+    width: 92,
+    height: 100,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    flexShrink: 0,
   },
-  exerciseName: { fontFamily: FONTS.bodyBold, fontSize: 14 },
-  exTag: { paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 6 },
-  exTagText: { fontFamily: FONTS.bodyBold, fontSize: 10.5 },
-  setsRepsText: { fontFamily: FONTS.bodyBold, fontSize: 12.5 },
-  restTimeText: { fontFamily: FONTS.body, fontSize: 11.5 },
-  replaceCheckboxWrap: { paddingHorizontal: 4 },
+  exThumbImg: { width: '100%', height: '100%' },
+  exInfoCol: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 100,
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  exTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  exPillsWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 5,
+    flex: 1,
+    minWidth: 0,
+  },
+  exPillThumb: {
+    width: 14,
+    height: 14,
+    borderRadius: 3,
+  },
+  exerciseName: { fontFamily: FONTS.heading, fontSize: 15, lineHeight: 19 },
+  exTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    maxWidth: 125,
+  },
+  exTagText: { fontFamily: FONTS.bodyBold, fontSize: 10 },
+  exBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  exStatChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  exStatText: { fontFamily: FONTS.bodyBold, fontSize: 10.5 },
+  replaceCheckboxWrap: { paddingLeft: 4 },
 
   // Retry Card
   retryCard: {

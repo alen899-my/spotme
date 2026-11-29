@@ -825,7 +825,7 @@ export default function LeaderboardScreen() {
                 </View>
               )}
             </View>
-          ) : null
+          ) : undefined
         }
         ListHeaderComponent={
           <View>
@@ -937,7 +937,7 @@ export default function LeaderboardScreen() {
                       style={StyleSheet.absoluteFill}
                       resizeMode="cover"
                     />
-                    <View style={{...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)'}} pointerEvents="none" />
+                    <View style={{position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)'}} pointerEvents="none" />
                     <View style={styles.podiumRow}>
                       <PodiumCard item={top3[1]} position={2} heightFactor={0.72} />
                       <PodiumCard item={top3[0]} position={1} heightFactor={1.0} />
@@ -1000,7 +1000,7 @@ export default function LeaderboardScreen() {
               <MaterialCommunityIcons name="trophy-outline" size={64} color={colors.textDim} />
               <Text style={[styles.emptyText, { color: colors.textMuted }]}>No one in this tier yet</Text>
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index }) => (
           <LeaderRow

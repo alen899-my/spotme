@@ -79,7 +79,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <KeyboardAvoidingView style={s.root} behavior="padding">
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" />
 
       <Image
         source={require("../../assets/authscreenimages/authback3.png")}
@@ -90,13 +90,13 @@ export default function ResetPasswordScreen() {
       <LinearGradient
         colors={["rgba(2,13,14,0.62)", "rgba(2,13,14,0.82)", "rgba(2,13,14,0.97)"]}
         locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
       <LinearGradient
         colors={["rgba(37,150,190,0.18)", "transparent"]}
         start={{ x: 0, y: 0.3 }}
         end={{ x: 0.55, y: 1 }}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
 
       <ScrollView
@@ -232,7 +232,7 @@ const s = StyleSheet.create({
       : {}),
   },
   bgImage: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     width: "100%",
     height: "100%",
   },

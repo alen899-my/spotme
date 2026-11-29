@@ -321,7 +321,7 @@ export default function AIChatModal({ visible, onClose, user, splitId, splitName
   const [exerciseIndex, setExerciseIndex] = useState<MentionableExercise[]>([]);
   const [previewEx, setPreviewEx] = useState<any>(null);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
   const historyPanelAnim = useRef(new Animated.Value(SW)).current;
 
   const userName = user?.full_name || user?.username || 'Athlete';
@@ -456,7 +456,7 @@ export default function AIChatModal({ visible, onClose, user, splitId, splitName
         const next = prev.map(m => ({
           ...m,
           actions: m.actions?.map(a =>
-            a.confirmToken === action.confirmToken ? { ...a, kind: (confirmed ? 'updated' : 'deleted') as const, label: `${a.label} — ${confirmed ? 'confirmed' : 'cancelled'}`, confirmToken: undefined } : a
+            a.confirmToken === action.confirmToken ? { ...a, kind: (confirmed ? 'updated' : 'deleted') as 'updated' | 'deleted', label: `${a.label} — ${confirmed ? 'confirmed' : 'cancelled'}`, confirmToken: undefined } : a
           ),
         }));
         return [...next, assistantMsg];
@@ -588,7 +588,7 @@ export default function AIChatModal({ visible, onClose, user, splitId, splitName
                       ]}
                     >
                       <View style={S.starterIconBox}>
-                        <MaterialCommunityIcons name={card.icon} size={18} color="#FFFFFF" />
+                        <MaterialCommunityIcons name={card.icon as any} size={18} color="#FFFFFF" />
                       </View>
                       <Text style={S.starterTitle}>{card.title}</Text>
                       <Text style={S.starterDesc}>{card.desc}</Text>
@@ -1188,7 +1188,7 @@ const S = StyleSheet.create({
 
   // ── History slide-over ──
   historyPanel: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     zIndex: 10,
   },
   historyHeader: {

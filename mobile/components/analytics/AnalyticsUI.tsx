@@ -1,14 +1,11 @@
 import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, ScrollView, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
 import { FONTS } from '../../constants/theme';
 import { P } from '../../constants/homeTheme';
 import { useAnalyticsTheme as useTheme } from './AnalyticsTheme';
-
-const W = Dimensions.get('window').width;
-const CHART_W = Math.min(W - 96, 560);
 
 export const CHART_COLORS = {
   gold: '#F7CB16',
@@ -111,20 +108,24 @@ export function CardHead({ icon, iconColor, title, subtitle, badge, right }: {
   const ic = iconColor || colors.primary;
   return (
     <View style={[styles.cardHead, { borderColor: colors.border }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 140 }}>
           <Ionicons name={icon as any} size={16} color={ic} />
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{title}</Text>
-          {!!badge && (
-            <View style={[styles.headBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-              <Text style={[styles.headBadgeText, { color: colors.textMuted }]}>{badge}</Text>
-            </View>
-          )}
+          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
         </View>
-        {!!right && <View style={{ flexShrink: 0 }}>{right}</View>}
+        {!!badge && (
+          <View style={[styles.headBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+            <Text style={[styles.headBadgeText, { color: colors.textMuted }]}>{badge}</Text>
+          </View>
+        )}
       </View>
       {!!subtitle && (
         <Text style={[styles.cardSub, { color: colors.textMuted }]}>{subtitle}</Text>
+      )}
+      {!!right && (
+        <View style={{ marginTop: 10, alignSelf: 'flex-start', maxWidth: '100%' }}>
+          {right}
+        </View>
       )}
     </View>
   );
@@ -283,14 +284,16 @@ function chartRules(isDark: boolean) {
 // Like admin: timelines scroll horizontally past 7 points, most-recent visible on load
 function ScrollWrap({ wide, children, onHint }: { wide: boolean; children: (width: number, scrollRef: any) => React.ReactNode; onHint?: string }) {
   const { colors } = useTheme();
-  const ref = useRef<ScrollView>(null);
+  const { width: winW } = useWindowDimensions();
+  const chartW = Math.min(Math.max(winW - 88, 220), 560);
+  const ref = useRef<any>(null);
   useEffect(() => {
     if (wide) {
       const t = setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 150);
       return () => clearTimeout(t);
     }
   }, [wide]);
-  if (!wide) return <>{children(CHART_W, null)}</>;
+  if (!wide) return <>{children(chartW, null)}</>;
   return (
     <View>
       {!!onHint && (
@@ -302,7 +305,7 @@ function ScrollWrap({ wide, children, onHint }: { wide: boolean; children: (widt
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingRight: 8 }}
       >
-        {children(Math.max(CHART_W, 600), ref)}
+        {children(Math.max(chartW, 560), ref)}
       </ScrollView>
     </View>
   );
@@ -737,11 +740,11 @@ export function EmptyChart({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  rangeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  rangeRow: { flexDirection: 'row', gap: 6, marginBottom: 14 },
   rangeChip: {
     flex: 1,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -750,12 +753,12 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
     borderWidth: 1,
-    padding: 16,
+    padding: 18,
     marginBottom: 14,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   titleIcon: { width: 30, height: 30, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   cardTitle: { fontFamily: FONTS.bodyBold, fontSize: 15 },
@@ -793,8 +796,8 @@ const styles = StyleSheet.create({
   kv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 },
   kvLabel: { fontFamily: FONTS.body, fontSize: 12, flex: 1, marginRight: 8 },
   kvValue: { fontFamily: FONTS.bodySemiBold, fontSize: 12, textAlign: 'right' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
+  chip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
   chipText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
   empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 28, gap: 8 },
   emptyText: { fontFamily: FONTS.body, fontSize: 12 },
@@ -808,9 +811,9 @@ const styles = StyleSheet.create({
   heroTitle: { fontFamily: FONTS.heading, fontSize: 26, color: '#FFF', letterSpacing: 0.3 },
   heroSub: { fontFamily: FONTS.body, fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 1 },
   heroUpdated: { fontFamily: FONTS.body, fontSize: 10, color: 'rgba(255,255,255,0.7)', marginTop: 10 },
-  stickyBar: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, borderBottomWidth: 1, gap: 10 },
-  navRow: { gap: 8, paddingRight: 16 },
-  navChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
+  stickyBar: { paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, gap: 8 },
+  navRow: { gap: 6, paddingRight: 16 },
+  navChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
   navText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
   skTile: { flex: 1, minWidth: '47%', height: 86, borderRadius: 16 },
   skCard: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },

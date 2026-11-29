@@ -42,7 +42,7 @@ export default function WorkoutScreen() {
         <TouchableOpacity activeOpacity={0.9} style={[styles.heroCard, isDark && { borderColor: colors.border, borderWidth: 1 }]}>
           <LinearGradient
             colors={isDark ? ['#0D0D0D', '#050505'] : ['#2596BE', '#0d4d65']}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
           />
           <View style={styles.heroContent}>
             <View style={styles.heroBadge}>
@@ -97,7 +97,7 @@ export default function WorkoutScreen() {
 
         <View style={styles.routineGrid}>
           <TouchableOpacity style={[styles.routineCard, { backgroundColor: '#1A1A1A', borderColor: colors.border }]}>
-            <LinearGradient colors={['#333', '#111']} style={StyleSheet.absoluteFillObject} />
+            <LinearGradient colors={['#333', '#111']} style={StyleSheet.absoluteFill} />
             <Text style={styles.cardBgLabel}>HYP</Text>
             <View style={styles.routineContent}>
               <Text style={styles.routineTitle}>Hypertrophy A</Text>
@@ -106,7 +106,7 @@ export default function WorkoutScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity style={[styles.routineCard, { backgroundColor: '#1A1A1A', borderColor: colors.border }]}>
-            <LinearGradient colors={['#333', '#111']} style={StyleSheet.absoluteFillObject} />
+            <LinearGradient colors={['#333', '#111']} style={StyleSheet.absoluteFill} />
             <Text style={styles.cardBgLabel}>STR</Text>
             <View style={styles.routineContent}>
               <Text style={styles.routineTitle}>Strength B</Text>

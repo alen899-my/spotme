@@ -120,7 +120,7 @@ export default function ExerciseFilterModal({
     sort: false,
   });
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
 
   // 2 columns on mobile, 3 columns on tablet
   const isTablet = winW > 600;
@@ -257,7 +257,7 @@ export default function ExerciseFilterModal({
   };
 
   // Rating slider helpers
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<any>(null);
   const trackW = useRef(0);
   const MIN_R = 1;
   const MAX_R = 10;

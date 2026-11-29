@@ -376,21 +376,15 @@ export default function ExerciseBrowser({
           ) : (
             <>
               {[1,2,3,4].map(i => (
-                <View key={i} style={[styles.skelBrowseCard, { backgroundColor: isDark ? colors.bg : P.cta }]}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                    <Skeleton width={80} height={18} borderRadius={9} />
-                    <Skeleton width={50} height={18} borderRadius={9} />
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 14 }}>
-                    <View style={{ flex: 1, gap: 6 }}>
-                      <Skeleton width={140} height={20} borderRadius={8} />
-                      <Skeleton width="100%" height={12} borderRadius={6} />
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        <Skeleton width={60} height={18} borderRadius={8} />
-                        <Skeleton width={60} height={18} borderRadius={8} />
-                      </View>
+                <View key={i} style={[styles.skelBrowseCard, { backgroundColor: isDark ? colors.card : '#FFFFFF', borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }]}>
+                  <Skeleton width={96} height={104} borderRadius={14} />
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <Skeleton width={70} height={20} borderRadius={8} />
+                      <Skeleton width={64} height={20} borderRadius={8} />
                     </View>
-                    <Skeleton width={120} height={120} borderRadius={16} />
+                    <Skeleton width="85%" height={18} borderRadius={6} />
+                    <Skeleton width={80} height={20} borderRadius={8} />
                   </View>
                 </View>
               ))}
@@ -410,8 +404,9 @@ export default function ExerciseBrowser({
           ListEmptyComponent={renderEmpty}
           ListFooterComponent={renderFooter}
           ItemSeparatorComponent={() => <View style={{ height: 0 }} />}
+          initialNumToRender={8}
           removeClippedSubviews
-          maxToRenderPerBatch={10}
+          maxToRenderPerBatch={8}
           windowSize={5}
           viewabilityConfig={viewabilityConfig}
           onViewableItemsChanged={onViewableItemsChanged}

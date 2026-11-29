@@ -460,17 +460,24 @@ async function completeWorkoutBackground(workoutId, userId) {
 
     if (workoutStats.rows.length > 0) {
       const stats = workoutStats.rows[0];
-      const baseSetsXP = (parseInt(stats.total_sets) || 0) * 10;
-      const baseRepsXP = (parseInt(stats.total_reps) || 0) * 1;
-      const durationXP = Math.floor((parseInt(stats.total_duration_seconds) || 0) / 10);
-      const volumeXP = Math.floor((parseFloat(stats.total_volume) || 0) / 100);
-      const perfectBonus = hasSkips ? 0 : 150;
+      const totalSets = parseInt(stats.total_sets) || 0;
+      const totalReps = parseInt(stats.total_reps) || 0;
+      const cappedDuration = Math.min(Math.max(0, parseInt(stats.total_duration_seconds) || 0), 5400); // max 90m for XP
 
-      let earnedXP = baseSetsXP + baseRepsXP + durationXP + volumeXP + perfectBonus;
-      const streakMultiplier = 1 + Math.min((newStreak * 0.05), 0.5);
-      earnedXP = Math.round(earnedXP * streakMultiplier);
+      // No XP if no actual sets were logged (prevents empty/idle workout XP farming)
+      if (totalSets > 0) {
+        const baseSetsXP = Math.min(totalSets * 10, 400);
+        const baseRepsXP = Math.min(totalReps * 1, 400);
+        const durationXP = Math.min(Math.floor(cappedDuration / 30), 180);
+        const volumeXP = Math.min(Math.floor((parseFloat(stats.total_volume) || 0) / 100), 300);
+        const perfectBonus = !hasSkips && totalSets >= 3 ? 150 : 0;
 
-      await awardXP(pool, userId, earnedXP, 'Completed workout');
+        let earnedXP = baseSetsXP + baseRepsXP + durationXP + volumeXP + perfectBonus;
+        const streakMultiplier = 1 + Math.min((newStreak * 0.05), 0.5);
+        earnedXP = Math.min(Math.round(earnedXP * streakMultiplier), 1000);
+
+        await awardXP(pool, userId, earnedXP, 'Completed workout');
+      }
     }
 
     invalidateLeaderboardCache();
@@ -1651,9 +1658,9 @@ async function generateReport({ workoutId, userId, forceRetry }) {
 
         await updateProgress(20, 'Master Coaching Engine: Analyzing full session...', fullContent);
 
-        const masterPrompt = `You are Coach Spotty, an elite master strength and conditioning personal trainer.
-Address the person directly as "you" — NEVER refer to them as "the athlete", "the user", or "the lifter".
-Analyze the entire workout session in extraordinary detail and return a complete Master Analysis JSON object.
+        const masterPrompt = `You are a concise, data-driven strength and conditioning coach.
+Address the person directly as "you" — never say "the athlete", "the user", or "the lifter".
+Analyze the workout session clearly and concisely without repeating metrics across sections.
 
 =====USER PROFILE=====
 Goal: ${w.fitness_goal || 'General fitness'}
@@ -1664,33 +1671,33 @@ Height: ${w.height || 'N/A'} cm, Weight: ${w.user_weight || 'N/A'} kg
 =====FULL WORKOUT DATA=====
 ${dataBlock}
 
-You MUST return ONLY a valid JSON object with the following exact keys and structure:
+Return ONLY a valid JSON object with these exact keys:
 {
-  "profile_context": "2-3 insightful sentences connecting this specific session to their fitness goal and experience level. Reference exact volume/intensity metrics.",
-  "workout_summary": "2-3 sentences summarizing the session stats: duration, total volume lifted, sets/reps completed, skipped movements, and overall density.",
+  "profile_context": "1 concise sentence connecting this session to their goal and level.",
+  "workout_summary": "1-2 clear sentences summarizing key takeaways (density, completion, standout effort) without listing raw stats already shown in the header.",
   "exercise_analyses": [
     {
       "name": "Exact exercise name",
-      "sets_detail": "Clear summary of all sets performed, weights, reps, rep drops, and rest notes.",
-      "analysis": "3-5 in-depth sentences analyzing this specific exercise: warm-up vs top working sets, rep fatigue/drop-off, mechanical tension, progression rate (e1RM), and actionable form/technique cues based on the numbers.",
-      "verdict": "Short punchy badge string (e.g. 'Strong Performance 💪', 'New PR Overload 🏆', 'Watch Fatigue Drop ⚠️', 'Needs Volume Boost 📈', 'Consistent Execution ✨')"
+      "sets_detail": "Compact summary of sets, weights, and reps.",
+      "analysis": "1-2 direct sentences on progression, rep drop-off, or form cue. Do not repeat sets_detail.",
+      "verdict": "Short 2-3 word label with NO emojis (e.g. 'Strong Output', 'New PR', 'Fatigue Drop', 'Needs Volume', 'Consistent')"
     }
   ],
-  "overall_assessment": "3-4 sentences delivering a comprehensive evaluation of session effectiveness, training density, muscular stimulus, and consistency.",
-  "rest_analysis": "2-3 sentences evaluating rest periods between sets (~${estimatedRestPerSet}s avg estimated) and how it impacted performance and hypertrophy/strength.",
-  "skip_analysis": "Honest assessment of any skipped exercises and how to adjust scheduling/fatigue. If none skipped, write 'No exercises were skipped — full commitment throughout.'",
+  "overall_assessment": "1-2 direct sentences evaluating session quality and stimulus without repeating workout_summary.",
+  "rest_analysis": "1-2 concise sentences on rest intervals (~${estimatedRestPerSet}s avg) and pacing.",
+  "skip_analysis": "1 sentence on skipped movements if any, otherwise 'All planned exercises completed.'",
   "recommendations": [
-    "Specific actionable recommendation referencing exact weights/reps/sets/rest for next session",
-    "Second specific actionable recommendation",
-    "Third specific actionable recommendation"
+    "Specific next-session target with exact weight or rep goal",
+    "Second concrete adjustment",
+    "Third concrete recovery or pacing tip"
   ]
 }
 
-CRITICAL RULES:
-1. Include EVERY exercise listed in the workout data in 'exercise_analyses'.
-2. Be rigorous and specific: cite actual numbers (weights, reps, set numbers, volume).
-3. Do NOT hallucinate exercises that are not in the data.
-4. Output valid JSON ONLY. No markdown conversational prefixes or trailing chat.`;
+RULES:
+1. Include every exercise from the workout data in 'exercise_analyses'.
+2. Cite real numbers from the data; never invent exercises.
+3. Keep every field crisp, non-repetitive, and free of emojis or filler hype.
+4. Output valid JSON ONLY.`;
 
         const masterRaw = await callWithFallback(masterPrompt);
         const parsedMaster = extractJson(masterRaw);

@@ -103,16 +103,16 @@ export default function WeightScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 16) + vs(100) }]}
         showsVerticalScrollIndicator={false}
@@ -209,7 +209,7 @@ export default function WeightScreen() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   headerSection: {
-    paddingTop: vs(8),
+    paddingTop: vs(12),
     gap: vs(12),
     marginBottom: vs(4),
   },
