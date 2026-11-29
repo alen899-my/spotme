@@ -41,6 +41,8 @@ backend/.env
 # generated native folders
 /ios
 /android
+/mobile/ios
+/mobile/android
 
 # local data
 backend/data/
